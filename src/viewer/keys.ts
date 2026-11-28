@@ -77,7 +77,7 @@ export function onKeyDown(event: KeyboardEvent): void {
     }
     if (!SUMMARY_KEYS.includes(event.key)) return;
   }
-  // the file tree's keys only when there's a tree (the Summary and Plan tabs always have their list)
+  // the file tree's keys only when there's a tree (the Summary tab always has its list)
   const hasNav = state.view !== 'code' || treeModel(state).hasTree;
   const diffMode = isDiffMode(state.data);
   switch (event.key) {

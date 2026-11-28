@@ -88,7 +88,6 @@ const STAMP_POLL_MS = 5000;
 
 /**
  * The stamp is polled while the page is in sight (the loop is poll.ts), and not during a refresh, which takes it all anyway.
- * On the Plan tab it carries the plans too: an agent's new plan or reply shows without a refresh.
  * It goes on while the server is gone: it's the cheapest request there is, and the one that notices the server is back.
  */
 export const stampWatcher: Watcher = {

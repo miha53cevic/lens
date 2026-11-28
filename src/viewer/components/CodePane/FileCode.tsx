@@ -76,7 +76,7 @@ export function FileCode() {
           ? 'No file open: pick one from the tree.'
           : listedOnly > 0
             ? 'Nothing to analyze: this diff only renamed, deleted or excluded files, or changed binary ones (see the tree).'
-            : // a diff with nothing in it opens only with the Plan tab (cli.ts): the code comes later
+            : // a refresh after the changes were undone: lens opens no empty diff, but one can become empty
               'Nothing changed yet. When there is, the status bar offers a refresh.'}
       </div>
     );

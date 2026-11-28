@@ -78,8 +78,7 @@ export function viewerPreferences(): WebPreferences {
 }
 
 /**
- * Copying to the clipboard (the viewer's copy buttons) is the one permission a page gets, and
- * `also` what that session's pages need besides (the viewer's Plan tab: the plan full screen).
+ * Copying to the clipboard (the viewer's copy buttons) is the one permission a page gets.
  */
 function lockPermissions(target: Session): void {
   const allowed = (permission: string) => permission === 'clipboard-sanitized-write';
