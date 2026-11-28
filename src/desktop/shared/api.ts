@@ -111,6 +111,8 @@ export interface LauncherState {
   prs: OpenPr[] | null;
   /** The PR CLI answered for this repository (a list, none, or no answer): until then the panel shows the list's shape */
   prsAnswered: boolean;
+  /** The PR CLI is being asked (the first time, or again from the panel's refresh) */
+  prsAsking: boolean;
   /** Its root as shown: the home folder as ~ */
   repoPath: string | null;
   /** Its worktrees' roots as shown, by root */

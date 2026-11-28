@@ -46,6 +46,7 @@ export type TabState = Pick<
   | 'commitCount'
   | 'prs'
   | 'prsAnswered'
+  | 'prsAsking'
   | 'current'
   | 'running'
   | 'reopening'
@@ -77,6 +78,8 @@ export class Tab {
   commitCount: CommitCount = COMMIT_COUNTS[0];
   /** The open pull requests the PR CLI listed, and for which repository: another one's are never shown */
   private prs: { root: string; list: OpenPr[] | null } | null = null;
+  /** `lens info --prs` runs: a second ask (the panel shown again, a refresh) waits for it instead */
+  private prsAsking = false;
   status: LauncherStatus = IDLE;
   running: { port: number } | null = null;
   /** Which of its two pages the tab shows: the launcher, or the review's viewer */
@@ -125,6 +128,7 @@ export class Tab {
       commitCount: this.commitCount,
       prs: this.prs && this.prs.root === this.repo?.root ? this.prs.list : null,
       prsAnswered: !!this.repo && this.prs?.root === this.repo.root,
+      prsAsking: this.prsAsking,
       current: this.review_?.choice ?? this.restored,
       running: this.review_ ? null : this.running,
       reopening: this.comingBack(),
@@ -286,15 +290,20 @@ export class Tab {
   }
 
   /**
-   * The open pull requests, from the PR CLI: once the PR panel shows, never in the poll (a network
-   * call). One that fails leaves the panel as it is without a CLI.
+   * The open pull requests, from the PR CLI: when the PR panel shows and on its refresh, never in
+   * the poll (a network call). A first ask that fails leaves the panel as it is without a CLI; a
+   * refresh that fails keeps the list it had.
    */
   async loadPrs(): Promise<void> {
     const root = this.repo?.root;
-    if (!root) return;
+    if (!root || this.prsAsking) return;
+    this.prsAsking = true;
+    this.host.changed(this);
     const info = await lensInfo(this.cli, root, { prs: true }).catch(() => null);
-    if (this.repo?.root !== root) return;
-    this.prs = { root, list: info?.prs ?? null };
+    this.prsAsking = false;
+    if (this.repo?.root !== root) return this.host.changed(this);
+    const had = this.prs?.root === root ? this.prs.list : null;
+    this.prs = { root, list: info?.prs ?? had };
     this.host.changed(this);
   }
 

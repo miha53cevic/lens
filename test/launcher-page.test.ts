@@ -93,6 +93,7 @@ const START: LauncherState = {
   commitCount: 20,
   prs: null,
   prsAnswered: false,
+  prsAsking: false,
   repoPath: null,
   worktreePaths: {},
   current: null,
@@ -536,6 +537,7 @@ pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'l
   // asked, not answered yet: the list's shape, never the plain hint first
   assert.equal($$('[data-part="prs-loading"]').length, 1);
   assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0);
+  assert.equal($$('#prs-refresh').length, 0, 'nothing to ask again yet');
   await page.push({ ...PICKER, repo: withCli, prs, prsAnswered: true });
   assert.equal($$('[data-part="prs-loading"]').length, 0);
   assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0, 'the list instead of the hint');
@@ -550,6 +552,16 @@ pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'l
   await click($('#open-review'));
   assert.deepEqual(page.calls.at(-1), ['open', { kind: 'pr', ref: '471' }]);
 
+  // nothing asks again in the background: the header's refresh does, and the list stays while it asks
+  assert.equal(text('[data-part="prs-header"]'), 'Open pull requests · 2');
+  await click($('#prs-refresh'));
+  assert.deepEqual(page.calls.at(-1), ['loadPrs']);
+  await page.push({ ...PICKER, repo: withCli, prs, prsAnswered: true, prsAsking: true });
+  assert.equal(rows().length, 2);
+  assert.equal($$('[data-part="prs-loading"]').length, 0);
+  assert.equal(($('#prs-refresh') as HTMLButtonElement).disabled, true);
+  assert.ok($('#prs-refresh').hasAttribute('data-checking'));
+
   // the CLI answered, with none open: said as that, not as the plain hint
   await page.push({ ...PICKER, repo: withCli, prs: [], prsAnswered: true });
   assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0);
@@ -560,9 +572,13 @@ pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'l
   );
   await click(empty.querySelector('button')!);
   assert.deepEqual(page.calls.at(-1), ['openRepo']);
+  assert.equal(text('[data-part="prs-header"]'), 'Open pull requests');
+  await click($('#prs-refresh'));
+  assert.deepEqual(page.calls.at(-1), ['loadPrs']);
   // no answer (no CLI, or it failed): the plain hint
   await page.push({ ...PICKER, repo: withCli, prs: null, prsAnswered: true });
   assert.match(text('[data-part="pr-panel"] [data-part="hint"]'), /^On origin/);
+  assert.equal($$('#prs-refresh').length, 0, 'the plain hint has nothing to refresh');
 });
 
 pageTest(

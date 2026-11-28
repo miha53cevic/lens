@@ -18,7 +18,7 @@ export function NoOpenPrs({ github }: { github: NonNullable<RepoInfo['github']> 
   return (
     <div
       data-part='no-open-prs'
-      className='mt-3 grid justify-items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-6 text-center'
+      className='grid justify-items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-6 text-center'
     >
       <div aria-hidden className='mb-1 grid w-[220px] gap-1'>
         {GHOST_ROWS.map(([width, opacity]) => (

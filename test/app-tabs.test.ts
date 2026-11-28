@@ -1,7 +1,7 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { sourceCli } from '../src/desktop/main/cli.ts';
@@ -391,6 +391,63 @@ test('the tab list: a new tab goes after the one in front, and closing brings a 
   tabs.remove(a.id);
   assert.equal(tabs.active, null);
 });
+
+test.skipIf(process.platform === 'win32')(
+  "a tab's open PRs: asked once at a time, and a refresh that fails keeps the list it had",
+  async () => {
+    const dir = makeViewerRepo();
+    const data = realpathSync.native(mkdtempSync(join(tmpdir(), 'lens-app-')));
+    execFileSync('git', ['remote', 'add', 'origin', 'https://github.com/acme/shop.git'], { cwd: dir });
+    writeFileSync(join(dir, '.lens.json'), JSON.stringify({ prCli: 'gh' }));
+    const fake = join(data, 'gh');
+    writeFileSync(
+      fake,
+      `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dirname, 'fixtures', 'fakeGh.ts')}' "$@"\n`,
+    );
+    chmodSync(fake, 0o755);
+    const log = join(data, 'gh.log');
+    writeFileSync(log, '');
+    const prs = JSON.stringify([
+      { number: 7, title: 'Fix the total', author: { login: 'ana' }, isDraft: false, updatedAt: '' },
+    ]);
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      LENS_GH: fake,
+      FAKE_GH_LOG: log,
+      FAKE_GH_PRS: prs,
+    };
+    const tab = new Tab(1, 'start', { ...cli, env }, openStore(join(data, 'state.json')), fakeHost());
+    const asked = () =>
+      readFileSync(log, 'utf8')
+        .split('\n')
+        .filter((line) => line.startsWith('["pr","list"'));
+    try {
+      await tab.openFolder(dir);
+      const first = tab.loadPrs();
+      assert.equal(tab.state().prsAsking, true);
+      await Promise.all([first, tab.loadPrs()]);
+      assert.equal(asked().length, 1, 'the second ask waited for the first');
+      assert.equal(tab.state().prsAsking, false);
+      assert.deepEqual(
+        tab.state().prs?.map((pr) => pr.number),
+        [7],
+      );
+
+      delete env.FAKE_GH_PRS; // gh now fails as it does without access
+      await tab.loadPrs();
+      assert.equal(asked().length, 2);
+      assert.deepEqual(
+        tab.state().prs?.map((pr) => pr.number),
+        [7],
+        'the list it had',
+      );
+    } finally {
+      await tab.close();
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(data, { recursive: true, force: true });
+    }
+  },
+);
 
 test('tildePath: the home folder as ~', () => {
   assert.equal(tildePath('/Users/ana/repos/lens', '/Users/ana'), '~/repos/lens');

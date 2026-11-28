@@ -1,11 +1,14 @@
-import { GitPullRequest } from 'lucide-react';
+import { GitPullRequest, RefreshCw } from 'lucide-react';
 import type { OpenPr, RepoInfo } from '../../../shared/api.ts';
 import { useApp } from '../../store.ts';
 import { Field } from '../../../../ui/Field.tsx';
+import { IconButton } from '../../../../ui/IconButton.tsx';
 import { ListRow } from '../../../../ui/ListRow.tsx';
 import { Skeleton } from '../../../../ui/Skeleton.tsx';
+import { Spinner } from '../../../../ui/Spinner.tsx';
 import { Tag } from '../../../../ui/Tag.tsx';
 import { TextLink } from '../../../../ui/TextLink.tsx';
+import { tipAttrs } from '../../../../ui/Tip.tsx';
 import { NoOpenPrs } from './NoOpenPrs.tsx';
 import { ago } from '../Start/util.ts';
 
@@ -38,8 +41,9 @@ export function PullRequest({ repo, value, onChange }: PullRequestProps) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
+      {github && prs && <PrsHeader count={prs.length} />}
       {prs && prs.length > 0 ? (
-        <ul data-part='open-prs' className='m-0 mt-2 grid list-none gap-1 p-0'>
+        <ul data-part='open-prs' className='m-0 grid list-none gap-1 p-0'>
           {prs.map((pr) => (
             <li key={pr.number}>
               <OpenPrRow pr={pr} selected={value === String(pr.number)} onPick={() => onChange(String(pr.number))} />
@@ -65,6 +69,31 @@ export function PullRequest({ repo, value, onChange }: PullRequestProps) {
           )}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Above what the PR CLI answered, a list or none: nothing asks it again in the background (a network
+ * call), so this does. What's shown stays while it asks.
+ */
+function PrsHeader({ count }: { count: number }) {
+  const asking = useApp((state) => state.prsAsking);
+  return (
+    <div data-part='prs-header' className='mt-3 mb-1 flex items-center justify-between px-2'>
+      <span className='eyebrow'>Open pull requests{count > 0 && ` · ${count}`}</span>
+      <IconButton
+        id='prs-refresh'
+        type='button'
+        size='sm'
+        label='Check again'
+        {...tipAttrs('Check again')}
+        disabled={asking}
+        data-checking={asking || undefined}
+        onClick={() => window.lensApp.launcher.loadPrs()}
+      >
+        {asking ? <Spinner size={12} /> : <RefreshCw size={12} />}
+      </IconButton>
     </div>
   );
 }
