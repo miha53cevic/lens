@@ -8,6 +8,7 @@ import { revealConfigFile } from '../../actions/viewSettings.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { Kbd } from '../../../ui/Kbd.tsx';
 import { Tag } from '../../../ui/Tag.tsx';
+import { TextLink } from '../../../ui/TextLink.tsx';
 import { tipAttrs } from '../../../ui/Tip.tsx';
 import { CATEGORY_WHAT, LIST_SHOWN } from './const.ts';
 
@@ -191,19 +192,17 @@ export function ConfigFoot() {
   return (
     <div data-part='config-foot' className='flex min-w-0 items-center gap-2 whitespace-nowrap'>
       Defaults +
-      <Button
+      <TextLink
         id='config-source'
-        variant='ghost'
-        size='xs'
-        className='min-w-0 font-mono text-text'
+        icon={<FolderOpen size={12} />}
+        className='font-mono'
         // the name is enough to know it; where it is, in the tooltip
         {...tipAttrs(configSource)}
         disabled={revealing}
         onClick={() => void revealConfigFile()}
       >
-        <FolderOpen size={13} className='flex-none' />
         .lens.json
-      </Button>
+      </TextLink>
       <span className='text-line-strong'>·</span>
       edit it, then <Kbd combo='r' size='sm' /> to reload
     </div>

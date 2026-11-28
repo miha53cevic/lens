@@ -1046,6 +1046,8 @@ pageTest(
     assert.equal(count('#g-kbd [data-part="kbd-combo"][data-size="sm"]'), 1, 'a keycap for a hint');
     assert.equal(count('#g-disclosure [data-part="disclosure"][aria-expanded="true"]'), 1);
     assert.equal(count('#g-disclosure [data-part="disclosure"]:disabled'), 1);
+    assert.equal(count('#g-text-link p [data-part="text-link"]'), 3, 'a link inside a sentence');
+    assert.equal(count('#g-text-link [data-part="text-link"]:disabled'), 1);
     assert.equal(
       count('#g-button [data-part="btn"][data-tip-key="r"]:not([data-tip-side])'),
       1,

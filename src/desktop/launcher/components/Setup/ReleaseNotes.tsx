@@ -1,6 +1,5 @@
-import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '../../../../ui/Button.tsx';
+import { TextLink } from '../../../../ui/TextLink.tsx';
 import { Disclosure } from '../../../../ui/Disclosure.tsx';
 import { notesHtml } from './notes.ts';
 
@@ -19,10 +18,9 @@ export function ReleaseNotes({ version, notes, open: startOpen }: { version: str
             className='text-sm leading-[1.55] text-muted [&_li]:my-1 [&_p]:my-1 [&_ul]:my-0 [&_ul]:pl-4'
             dangerouslySetInnerHTML={{ __html: notesHtml(notes) }}
           />
-          <Button size='xs' variant='ghost' onClick={() => window.lensApp.launcher.openReleaseNotes()}>
+          <TextLink className='text-sm' onClick={() => window.lensApp.launcher.openReleaseNotes()}>
             Full notes on GitHub
-            <ExternalLink size={12} />
-          </Button>
+          </TextLink>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   Folder,
+  FolderOpen,
   GitBranch,
   GitPullRequest,
   MessageSquare,
@@ -18,6 +19,7 @@ import { Chip } from '../Chip.tsx';
 import { CopyCommand } from '../CopyCommand.tsx';
 import { CrashPanel } from '../ErrorBoundary.tsx';
 import { Disclosure } from '../Disclosure.tsx';
+import { TextLink } from '../TextLink.tsx';
 import { Field } from '../Field.tsx';
 import { StatusBadge, StatusLetter, type FileStatus } from '../FileStatus.tsx';
 import { HoverCard, type HoverAnchor } from '../HoverCard.tsx';
@@ -288,6 +290,24 @@ export function Sandbox() {
             dismissed: it stays shut
           </Disclosure>
         </div>
+      </Section>
+
+      <Section id='g-text-link' title='TextLink'>
+        <p className='m-0 text-sm text-muted'>
+          On <b className='text-text'>origin</b> → <TextLink>github.com/acme/storefront</TextLink>, fetched with plain
+          git.
+        </p>
+        <p className='m-0 text-sm text-muted'>
+          Saved in{' '}
+          <TextLink icon={<FolderOpen size={11} />} className='font-mono'>
+            ~/.lens/settings.json
+          </TextLink>
+          , and{' '}
+          <TextLink icon={<FolderOpen size={11} />} className='font-mono' disabled>
+            .lens.json
+          </TextLink>{' '}
+          while it's being shown.
+        </p>
       </Section>
 
       <Section id='g-select' title='Select'>

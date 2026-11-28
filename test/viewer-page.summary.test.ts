@@ -106,7 +106,7 @@ test('a diff that ends at a branch another worktree has says to review it there'
     const how = $('#no-summary');
     assert.match(
       how.textContent!,
-      /this diff ends at feature, which is checked out in another worktree\.Review it there/,
+      /this diff ends at feature, which is checked out in \/repos\/shop-feature: review it there\./,
     );
     assert.equal(how.querySelector('[data-part="worktree-root"]')!.textContent, '/repos/shop-feature');
     assert.deepEqual(
@@ -197,7 +197,10 @@ test('Review in a worktree: lens makes it, and the notice turns into reviewing i
       ['POST'],
     );
     const how = $('#no-summary');
-    assert.match(how.textContent!, /which is checked out in another worktree\.Review it there/);
+    assert.match(
+      how.textContent!,
+      /which is checked out in \/repos\/shop\/\.lens\/worktrees\/6de10a6437ab: review it there\./,
+    );
     assert.equal(
       how.querySelector('[data-part="worktree-root"]')!.textContent,
       '/repos/shop/.lens/worktrees/6de10a6437ab',
