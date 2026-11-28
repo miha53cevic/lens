@@ -24,7 +24,7 @@ import { dispatch, type Handlers } from './ipc.ts';
 import { APP_ORIGIN, allowFrames, allowOrigin, appPagePreferences, isAppPage, viewerPreferences } from './security.ts';
 import { planProxyOrigin } from './session.ts';
 import { releaseUrl } from '../shared/release.ts';
-import { agentNeedsYou, needsYou, SETUP_NAMES } from '../shared/setup.ts';
+import { integrationNeedsYou, needsYou, SETUP_NAMES } from '../shared/setup.ts';
 import { install, setupState, uninstall, type SetupEnv } from './setup.ts';
 import type { Session, Store } from './store.ts';
 import { Tab, type OwnScreen, type TabHost } from './tab.ts';
@@ -242,7 +242,7 @@ export class AppWindow implements TabHost {
 
   openSetup(): void {
     this.openOwn('setup');
-    // installed or logged in since: the card shows the agent as it is now
+    // installed or logged in since: the integrations show as they are now
     void this.deps.themes
       .load()
       .catch(() => {})
@@ -397,7 +397,13 @@ export class AppWindow implements TabHost {
       platform: process.platform,
       fullscreen: this.win.isFullScreen(),
       hints: this.hints,
-      setupMissing: Object.values(setupState(this.deps.setup)).some(needsYou) || agentNeedsYou(this.deps.themes.agent),
+      setupMissing:
+        Object.values(setupState(this.deps.setup)).some(needsYou) ||
+        this.deps.themes.integrations.some(integrationNeedsYou),
+      // from the integrations, not `git`: that is null too until lens has first answered
+      gitMissing: this.deps.themes.integrations.some(
+        (integration) => integration.required && integration.state === 'missing',
+      ),
       update: this.deps.updater.state,
     };
   }
@@ -426,7 +432,7 @@ export class AppWindow implements TabHost {
       ),
       git: themes.git,
       version: themes.version,
-      agent: themes.agent,
+      integrations: themes.integrations,
       setup: setupState(setup),
       update: this.deps.updater.state,
       whatsNew: this.deps.whatsNew,

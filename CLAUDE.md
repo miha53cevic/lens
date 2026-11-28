@@ -113,7 +113,7 @@ With `agent` picked (`null` by default: the user's own agent, through the skills
 - Summary (`summary/agentRun.ts`): the agent gets lens-build-review's task and runs `lens summary prepare` / `submit` itself, so progress, validation and storage are unchanged. A `lens` shim first on its PATH (`lensShim`) makes that this lens. 15 min at most.
 - Ask (`ask/routes.ts`): each question's text (`questionText`, `headless: true`) goes on stdin, its final message is the answer. A failure, or a Stop ("Stopped."), is the answer, so the rail says it.
 - **Processes are `run.ts`'s, once**: each run is its own process group (Windows: its tree), killed whole by a Stop (`POST /api/agent/runs/:id/stop`, the Running dialog), its timeout, or `stopAll()`, which runs on SIGINT/SIGTERM/SIGHUP and `exit`. The app starts lens with `--stop-with-stdin` (it stops when the app is gone) and SIGKILLs one that doesn't exit. Only a SIGKILL of lens leaves a run going, until it finishes.
-- `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); the app's card shows it, and the strip's dot lights when it's missing or logged out.
+- `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); with `--integrations` it lists it beside git and Lavish for the App page's Integrations, and the strip's dot lights when it's missing or logged out.
 - Tests run a fake (`LENS_CLAUDE`, `test/fixtures/fakeClaude.ts`), never the real one.
 
 ## Plan mode (`src/cli-app/plan/`)

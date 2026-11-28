@@ -101,6 +101,8 @@ export interface InfoQuery {
   themes?: boolean;
   /** This theme instead of the config's: with `themes`, its colors come along */
   theme?: string;
+  /** --integrations: git, the agent and Lavish, and whether each is ready */
+  integrations?: boolean;
 }
 
 /** `lens info --json` for a folder: everything the app knows about a repository comes from here. */
@@ -110,5 +112,6 @@ export async function lensInfo(cli: LensCli, cwd: string, query: InfoQuery = {})
   if (query.base) args.push('--base', query.base);
   if (query.commits) args.push('--commits', String(query.commits));
   if (query.theme) args.push('--theme', query.theme);
+  if (query.integrations) args.push('--integrations');
   return JSON.parse(await runLens(cli, args, cwd)) as LensInfo;
 }

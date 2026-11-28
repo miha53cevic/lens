@@ -24,7 +24,8 @@ usage:
                               — run inside a clone; refresh picks up new pushes
   lens config [--json]        the config in effect, where each value comes from, and its problems
   lens info [--json]          what could be reviewed here: the repository, its branches and
-                              changes (--base <ref> to compare against, --themes for the themes' colors)
+                              changes (--base <ref> to compare against, --themes for the themes' colors,
+                              --integrations for git, the agent and Lavish, and whether each is ready)
 
 summary mode (written by your own coding agent — see skills/lens-review):
   lens summary prepare [diff-args | pr <url|N>]

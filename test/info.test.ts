@@ -8,6 +8,8 @@ import { lensInfo, runInfo } from '../src/cli-app/info.ts';
 import { parseWorktrees } from '../src/cli-app/git.ts';
 import { toPosix } from '../src/cli-app/paths.ts';
 import { writeSettings } from '../src/cli-app/summary/settings.ts';
+import { lavishIntegration } from '../src/cli-app/integrations.ts';
+import type { LavishSetup } from '../src/cli-app/api/contract.ts';
 import manifest from '../package.json' with { type: 'json' };
 
 /** Runs `fn` in a fresh temp git repo (branch "main", one commit), cleaned up afterwards. */
@@ -362,6 +364,25 @@ test('lens info: the picked agent and whether it can run; nothing checked while 
       });
       process.env.FAKE_CLAUDE_AUTH = 'out';
       assert.equal((await lensInfo(dir)).agent?.problem, 'logged-out');
+      assert.equal((await lensInfo(dir)).integrations, undefined, 'only when asked');
+      writeFileSync(join(dir, '.lens.json'), JSON.stringify({ agent: 'claude', planTab: true }));
+      const listed = (await lensInfo(dir, { integrations: true })).integrations!;
+      assert.deepEqual(
+        listed.map((integration) => integration.id),
+        ['git', 'claude', 'lavish'],
+      );
+      assert.equal(listed[0].state, 'ready');
+      assert.deepEqual(listed[1], {
+        id: 'claude',
+        name: 'Claude Code',
+        required: false,
+        state: 'logged-out',
+        says: 'Installed, but not logged in. Log in once in a terminal:',
+        label: 'Not logged in',
+        found: fake + ' · 2.1.311',
+        loginCommand: 'claude auth login',
+      });
+      writeFileSync(join(dir, '.lens.json'), JSON.stringify({ agent: 'claude' }));
       // the reader's pick wins over the config's, as the other switches do: none picked here
       writeSettings({ agent: null });
       assert.equal((await lensInfo(dir)).agent, null);
@@ -370,4 +391,16 @@ test('lens info: the picked agent and whether it can run; nothing checked while 
       process.env = saved;
     }
   });
+});
+
+test('lavishIntegration: the first thing Lavish lacks, in the order it needs them', () => {
+  const ready: LavishSetup = { skill: '~/.claude/skills/lavish', node: '22.11.0', nodeNeeded: 22, cli: 'npx' };
+  assert.equal(lavishIntegration(ready).state, 'ready');
+  assert.equal(lavishIntegration(ready).found, '~/.claude/skills/lavish · node 22.11.0 · npx');
+  const said = (setup: Partial<LavishSetup>) => lavishIntegration({ ...ready, ...setup });
+  assert.equal(said({ node: null, cli: null }).says, 'Install node 22 or newer to use Lavish.');
+  assert.equal(said({ node: '18.19.0', cli: null }).label, 'Needs node 22');
+  assert.equal(said({ cli: null }).says, "Install Lavish's CLI, or npm's npx, to use Lavish.");
+  assert.equal(said({ skill: null }).says, "Install the Lavish skill to see your agent's plans in the Plan tab.");
+  assert.ok([said({ node: null }), said({ skill: null })].every((one) => one.state === 'missing' && !one.required));
 });

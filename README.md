@@ -52,7 +52,7 @@ your agent for the summary:
 ```
 
 Or pick an **Agent** (Settings → Feature flags): lens runs it itself (today Claude Code, `claude -p`) to write
-the summary and answer your questions. The App page shows whether it's installed and logged in; **Agent running**
+the summary and answer your questions. The App page's **Integrations** show whether it's installed and logged in (and git, and Lavish while the Plan tab is on); **Agent running**
 in the status bar lists its runs, each with a Stop.
 
 A summary is written from the checked-out code. For commits or a branch that aren't checked out, **Review in a
@@ -67,7 +67,7 @@ Press `?` in lens for every key.
 | `lens diff` | your uncommitted changes (`--staged`, or any `git diff` arguments) |
 | `lens pr 123` | a GitHub PR (no API token needed) |
 | `lens <path>` | files or folders, folded |
-| `lens info` | what could be reviewed here: the branch, its changes, the PR remote |
+| `lens info` | what could be reviewed here: the branch, its changes, the PR remote (`--integrations`: whether git, the agent and Lavish are ready) |
 | `lens config` | the config in effect, and where each value comes from |
 | `lens clear` | what lens has saved, and clearing it |
 | `lens timings` | how long lens's steps took (send `~/.lens/timings.jsonl` when it's slow) |

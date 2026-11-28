@@ -19,6 +19,7 @@ import {
 } from '../src/desktop/shared/api.ts';
 import { LAUNCHER_CALLS, MENU_CALLS, STRIP_CALLS } from '../src/desktop/shared/ipc.ts';
 import { themeAttributes } from '../src/desktop/shared/page.ts';
+import { agentIntegration, gitIntegration, lavishIntegration } from '../src/cli-app/integrations.ts';
 
 const app = join(import.meta.dirname, '..', 'src', 'desktop');
 const ui = join(import.meta.dirname, '..', 'src', 'ui');
@@ -100,7 +101,7 @@ const START: LauncherState = {
   status: { kind: 'idle' },
   git: '2.47.1',
   version: '0.1.0',
-  agent: null,
+  integrations: [gitIntegration('2.47.1')],
   setup: {
     cli: { state: 'installed', where: '~/.local/bin/lens', note: null },
     skills: { state: 'installed', where: '~/.claude/skills · ~/.agents/skills', note: null },
@@ -254,7 +255,12 @@ pageTest(
       version: '2.1.311',
       problem: 'logged-out' as const,
     };
-    await page.push({ ...START, recents: [], setup: { ...missing, skills: noSkills }, agent: agentOut });
+    await page.push({
+      ...START,
+      recents: [],
+      setup: { ...missing, skills: noSkills },
+      integrations: [gitIntegration('2.47.1'), agentIntegration(agentOut)],
+    });
     assert.equal($$('[data-part="recents"]').length, 0, 'no Recent section without recents');
     assert.equal($$('#setup-notice').length, 0);
     assert.doesNotMatch(text('[data-part="status-bar"]'), /install|set up|log/i);
@@ -819,7 +825,7 @@ pageTest(
     await click($('#setup-cli button'));
     assert.deepEqual(page.calls.at(-1), ['install', 'cli'], 'reinstalling is installing again');
 
-    await page.push({ ...SETUP, git: null });
+    await page.push({ ...SETUP, git: null, integrations: [gitIntegration(null)] });
     await click($('#setup-git button'));
     assert.deepEqual(page.calls.at(-1), ['recheck']);
 
@@ -837,32 +843,60 @@ const CLAUDE = {
   problem: null,
 };
 
-pageTest("Setup: the picked agent's card, in each of its states", 'launcher', SETUP, async (page) => {
-  assert.equal($$('#setup-agent').length, 0, 'no agent picked: no card, nothing checked');
+const withIntegrations = (...more: LauncherState['integrations']) => ({
+  ...SETUP,
+  integrations: [gitIntegration('2.47.1'), ...more],
+});
 
-  await page.push({ ...SETUP, agent: CLAUDE });
-  const card = () => $('#setup-agent');
+pageTest('Setup: the integrations lens uses, each in its states', 'launcher', SETUP, async (page) => {
+  assert.deepEqual(
+    $$('[data-part="integration"]').map((row) => row.id),
+    ['setup-git'],
+    'nothing picked, the Plan tab off: git alone',
+  );
+  assert.equal($$('#setup-git .dot').length, 0, 'git ready carries no dot');
+
+  await page.push(withIntegrations(agentIntegration(CLAUDE)));
+  const card = () => $('#setup-claude');
   assert.equal(card().dataset.state, 'ready');
-  assert.equal($$('#setup-agent [data-part="agent-dot"]').length, 1, 'the green dot: it can run');
+  assert.equal($$('#setup-claude [data-part="ready-dot"]').length, 1, 'the green dot: it can run');
   assert.ok(!card().hasAttribute('data-needed'));
   assert.equal(
-    text('#setup-agent'),
+    text('#setup-claude'),
     'Claude Codelens runs Claude Code as its agent./opt/homebrew/bin/claude · 2.1.311Ready',
   );
-  assert.equal($$('#setup-agent button').length, 0, 'nothing to click on the card');
+  assert.equal($$('#setup-claude button').length, 0, 'nothing to click on the card');
 
-  await page.push({ ...SETUP, agent: { ...CLAUDE, path: null, version: null, problem: 'missing' } });
+  await page.push(withIntegrations(agentIntegration({ ...CLAUDE, path: null, version: null, problem: 'missing' })));
   assert.ok(card().hasAttribute('data-needed'));
-  assert.equal(text('#setup-agent'), "Claude CodeInstall Claude Code to use it as lens's agent.Not installed");
+  assert.equal(text('#setup-claude'), "Claude CodeInstall Claude Code to use it as lens's agent.Not installed");
 
-  await page.push({ ...SETUP, agent: { ...CLAUDE, problem: 'logged-out' } });
+  await page.push(withIntegrations(agentIntegration({ ...CLAUDE, problem: 'logged-out' })));
   assert.ok(card().hasAttribute('data-needed'));
-  assert.equal(text('#setup-agent [data-part="copy-cmd-text"]'), 'claude auth login');
-  assert.equal(text('#setup-agent [data-part="setup-state"]'), 'Not logged in');
+  assert.equal(text('#setup-claude [data-part="copy-cmd-text"]'), 'claude auth login');
+  assert.equal(text('#setup-claude [data-part="setup-state"]'), 'Not logged in');
 
-  await page.push({ ...SETUP, agent: { ...CLAUDE, problem: 'unknown' } });
+  await page.push(withIntegrations(agentIntegration({ ...CLAUDE, problem: 'unknown' })));
   assert.ok(!card().hasAttribute('data-needed'), "what lens can't read is no alarm");
-  assert.equal($$('#setup-agent .dot').length, 0);
+  assert.equal($$('#setup-claude .dot').length, 0);
+
+  const lavish = { skill: '~/.claude/skills/lavish', node: '22.11.0', nodeNeeded: 22, cli: 'npx' as const };
+  await page.push(withIntegrations(lavishIntegration(lavish)));
+  assert.equal(
+    text('#setup-lavish'),
+    "Lavishlens shows your agent's Lavish plans in the Plan tab.~/.claude/skills/lavish · node 22.11.0 · npxReady",
+  );
+  await page.push(withIntegrations(lavishIntegration({ ...lavish, skill: null })));
+  assert.ok($('#setup-lavish').hasAttribute('data-needed'));
+  assert.match(text('#setup-lavish'), /^LavishInstall the Lavish skill .*Not installed$/);
+  await page.push(withIntegrations(lavishIntegration({ ...lavish, node: '18.19.0', cli: null })));
+  assert.equal(text('#setup-lavish [data-part="setup-state"]'), 'Needs node 22');
+
+  await page.push({ ...SETUP, git: null, integrations: [gitIntegration(null)] });
+  assert.ok($('#setup-git').hasAttribute('data-needed'), 'no git: an error, lens needs it');
+  assert.ok($('#setup-git .dot').className.includes('--danger'));
+  assert.equal(text('#setup-git [data-part="setup-state"]'), 'Not found');
+  assert.equal(text('#setup-git button'), 'Look again');
 });
 
 pageTest("Setup: the app's update, from asking to restarting", 'launcher', SETUP, async (page) => {
@@ -1148,6 +1182,7 @@ const STRIP: StripState = {
   fullscreen: false,
   hints: false,
   setupMissing: false,
+  gitMissing: false,
   update: { kind: 'idle' },
 };
 
@@ -1208,6 +1243,19 @@ pageTest("the strip: Setup's button carries a dot while something isn't installe
 
   await page.push({ ...STRIP, setupMissing: false });
   assert.ok(!$('#setup-btn').hasAttribute('data-missing'));
+
+  await page.push({
+    ...STRIP,
+    setupMissing: true,
+    gitMissing: true,
+    update: { kind: 'failed', label: 'x', detail: 'y' },
+  });
+  assert.equal(
+    $('#setup-btn').getAttribute('aria-label'),
+    "App: git wasn't found",
+    'no git comes before a failed update',
+  );
+  assert.ok($$('#setup-btn .dot')[0].className.includes('--danger'));
 });
 
 pageTest("the strip: the App button carries the app's update, on every tab", 'strip', STRIP, async (page) => {

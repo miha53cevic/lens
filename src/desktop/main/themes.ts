@@ -5,7 +5,7 @@
 import { homedir } from 'node:os';
 import type { Session } from 'electron';
 import { THEME_COOKIE } from '../../cli-app/theme.ts';
-import type { AgentInfo, ThemeSwatch } from '../shared/api.ts';
+import type { IntegrationInfo, ThemeSwatch } from '../shared/api.ts';
 import { lensInfo, type LensCli } from './cli.ts';
 
 /** Where the viewer's cookie lives: its host, whatever the port (cookies don't keep ports apart). */
@@ -19,8 +19,8 @@ export class Themes {
   /** lens's version and git's, which the same `lens info` answers */
   version = '';
   git: string | null = null;
-  /** The machine's picked agent and whether it can run, which the same `lens info` answers */
-  agent: AgentInfo | null = null;
+  /** git and the outside tools lens uses, and whether each is ready, which the same `lens info` answers */
+  integrations: IntegrationInfo[] = [];
   private readonly cli: LensCli;
   private readonly cookies: Session['cookies'];
   private readonly onChange: () => void;
@@ -31,9 +31,9 @@ export class Themes {
     this.onChange = onChange;
   }
 
-  /** `lens info` outside any repository: the themes, with `name` among them. */
-  private async ask(name?: string) {
-    return lensInfo(this.cli, homedir(), { themes: true, theme: name });
+  /** `lens info` outside any repository: the themes, with `name` among them (and the integrations, when asked). */
+  private async ask(name?: string, integrations = false) {
+    return lensInfo(this.cli, homedir(), { themes: true, theme: name, integrations });
   }
 
   private async saved(): Promise<string | null> {
@@ -45,14 +45,14 @@ export class Themes {
     }
   }
 
-  /** At startup, when git is looked for again, and when Setup is opened (to show the agent as it is now). */
+  /** At startup, when git is looked for again, and when Setup is opened (to show the integrations as they are now). */
   async load(): Promise<void> {
     const saved = await this.saved();
     // a saved theme lens doesn't know anymore must not keep the app from starting
-    const info = await this.ask(saved ?? undefined).catch(() => this.ask());
+    const info = await this.ask(saved ?? undefined, true).catch(() => this.ask(undefined, true));
     this.version = info.version;
     this.git = info.git;
-    this.agent = info.agent;
+    this.integrations = info.integrations ?? [];
     this.all = info.themes ?? [];
     this.current = this.all.find((theme) => theme.name === (saved ?? info.theme)) ?? this.all[0] ?? this.current;
   }

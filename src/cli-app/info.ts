@@ -4,6 +4,8 @@ import { basename } from 'node:path';
 import { loadConfig } from './config.ts';
 import { agentOn, planTabOn } from './summary/settings.ts';
 import { agentRunner, type AgentId, type AgentStatus } from './agents/index.ts';
+import { agentIntegration, gitIntegration, lavishIntegration, type IntegrationInfo } from './integrations.ts';
+import { lavishSetup } from './plan/lavish.ts';
 import { parseWorktrees, untrackedCommand, type Worktree } from './git.ts';
 import { toPosix } from './paths.ts';
 import { matchRemote } from './pr.ts';
@@ -113,6 +115,8 @@ export interface LensInfo {
   themes?: ThemeSwatch[];
   /** The agent lens runs itself (the `agent` config) and whether it's ready; null when none is picked, and then nothing is checked */
   agent: AgentInfo | null;
+  /** With --integrations: git, and each outside tool lens uses here (integrations.ts) */
+  integrations?: IntegrationInfo[];
 }
 
 export interface AgentInfo extends AgentStatus {
@@ -129,6 +133,8 @@ export interface InfoOptions {
   themes?: boolean;
   /** --theme: this theme instead of the config's, so --themes gives its colors too */
   theme?: string;
+  /** --integrations: list the outside tools lens uses here and whether each is ready */
+  integrations?: boolean;
 }
 
 const execFileAsync = promisify(execFile);
@@ -274,11 +280,12 @@ async function repoInfo(cwd: string, wantedBase: string | undefined, count: numb
 
 export async function lensInfo(cwd: string, options: InfoOptions = {}): Promise<LensInfo> {
   const git = await gitVersion();
-  const theme = options.theme ?? loadConfig(cwd).theme;
+  const config = loadConfig(cwd);
+  const theme = options.theme ?? config.theme;
   if (!isBundledTheme(theme)) {
     throw new Error(`unknown theme "${theme}" — pick a Shiki theme name (https://shiki.style/themes)`);
   }
-  const runner = agentRunner(agentOn(loadConfig(cwd)));
+  const runner = agentRunner(agentOn(config));
   const [repo, status] = await Promise.all([
     git === null ? null : repoInfo(cwd, options.base, options.commits ?? COMMITS_SHOWN),
     runner?.status() ?? null,
@@ -290,6 +297,11 @@ export async function lensInfo(cwd: string, options: InfoOptions = {}): Promise<
     theme,
     agent: runner && status && { id: runner.id, name: runner.name, loginCommand: runner.loginCommand, ...status },
   };
+  if (options.integrations) {
+    info.integrations = [gitIntegration(git)];
+    if (info.agent) info.integrations.push(agentIntegration(info.agent));
+    if (planTabOn(config)) info.integrations.push(lavishIntegration(lavishSetup(cwd)));
+  }
   if (options.themes) {
     // the config's theme may be any Shiki theme, not one of the menu's
     const names = SUGGESTED_THEMES.includes(theme) ? SUGGESTED_THEMES : [theme, ...SUGGESTED_THEMES];
@@ -308,6 +320,10 @@ const AGENT_STATE = {
 function describe(info: LensInfo): string {
   const lines = [`lens ${info.version} · ${info.git ? 'git ' + info.git : 'git not found'}`];
   if (info.agent) lines.push(`agent       ${info.agent.name} · ${AGENT_STATE[info.agent.problem ?? 'ready']}`);
+  for (const integration of info.integrations ?? []) {
+    if (integration.id === 'git' || integration.id === info.agent?.id) continue; // in the lines above
+    lines.push(`${integration.id.padEnd(11)} ${integration.name} · ${integration.label ?? "couldn't tell"}`);
+  }
   const { repo } = info;
   if (!repo) return lines.concat('not inside a git repository').join('\n');
   lines.push(`repository  ${repo.root}`);
@@ -326,13 +342,14 @@ function describe(info: LensInfo): string {
   return lines.join('\n');
 }
 
-/** `lens info [--json] [--themes] [--base <ref>] [--commits <n>] [--theme <name>]` */
+/** `lens info [--json] [--themes] [--integrations] [--base <ref>] [--commits <n>] [--theme <name>]` */
 export async function runInfo(args: string[], cwd: string, json: boolean, theme: string | null): Promise<void> {
   const options: InfoOptions = theme === null ? {} : { theme };
   const rest = [...args];
   while (rest.length > 0) {
     const arg = rest.shift()!;
     if (arg === '--themes') options.themes = true;
+    else if (arg === '--integrations') options.integrations = true;
     else if (arg === '--base') {
       const base = rest.shift();
       if (!base) throw new Error('--base needs a branch or commit');

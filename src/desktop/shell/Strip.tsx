@@ -17,13 +17,18 @@ function TabIcon({ icon }: { icon: StripTab['icon'] }) {
 
 /**
  * What the App button says, and the dot it carries: the reviews' pages know nothing of the app, so
- * this is all a review tab shows of an update. Strongest first: an update running, one that failed,
- * something to install, an update offered.
+ * this is all a review tab shows of an update. Strongest first: an update running, git missing (lens
+ * can't work), an update that failed, something to install, an update offered.
  */
-function appButton({ update, setupMissing }: StripState): { label: string; dot: string | null; live: boolean } {
+function appButton({ update, setupMissing, gitMissing }: StripState): {
+  label: string;
+  dot: string | null;
+  live: boolean;
+} {
   if (update.kind === 'applying') {
     return { label: `App: updating to lens ${update.version}`, dot: '[--dot:var(--accent)]', live: true };
   }
+  if (gitMissing) return { label: "App: git wasn't found", dot: '[--dot:var(--danger)]', live: false };
   if (update.kind === 'failed') return { label: 'App: ' + update.label, dot: '[--dot:var(--risk)]', live: false };
   if (setupMissing) return { label: 'App: not everything is installed', dot: '[--dot:var(--risk)]', live: false };
   if (update.kind === 'available') {

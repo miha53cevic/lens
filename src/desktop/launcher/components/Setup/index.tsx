@@ -1,18 +1,17 @@
 import clsx from 'clsx';
-import { Check, GitBranch, MessageSquare, Shapes, Terminal } from 'lucide-react';
+import { MessageSquare, Shapes, Terminal } from 'lucide-react';
 import { Button } from '../../../../ui/Button.tsx';
 import { useApp } from '../../store.ts';
-import { AgentCard } from './AgentCard.tsx';
 import { ROW } from './const.ts';
+import { IntegrationCard } from './IntegrationCard.tsx';
 import { SetupRow } from './SetupRow.tsx';
 import { UpdateRow } from './UpdateRow.tsx';
 
-/** Setup, in a tab of its own: what your agent needs to work with lens, and the way to the sandbox. */
+/** Setup, in a tab of its own: what your agent needs to work with lens, the outside tools lens uses, and the way to the sandbox. */
 export function Setup() {
   const setup = useApp((state) => state.setup);
-  const git = useApp((state) => state.git);
   const version = useApp((state) => state.version);
-  const agent = useApp((state) => state.agent);
+  const integrations = useApp((state) => state.integrations);
   const busy = useApp((state) => state.status.kind === 'working');
   const update = useApp((state) => state.update);
   const whatsNew = useApp((state) => state.whatsNew);
@@ -60,33 +59,21 @@ export function Setup() {
             item={setup.skills}
             busy={busy}
           />
-          {agent && <AgentCard agent={agent} />}
-          <li className={clsx(ROW, 'border-line')} id='setup-git'>
-            <GitBranch size={16} />
-            <span className='grid min-w-0 gap-1'>
-              <span className='leading-[1.4] font-semibold'>git</span>
-              <span className='text-sm leading-[1.55] [overflow-wrap:anywhere] text-muted [&_code]:text-text'>
-                lens reads changes and pull requests through it.
-              </span>
-            </span>
-            <span className='flex items-center gap-3 self-center'>
-              {git ? (
-                <span className='inline-flex items-center gap-1 text-sm whitespace-nowrap text-add'>
-                  <Check size={13} />
-                  {git}
-                </span>
-              ) : (
-                <Button size='sm' onClick={() => window.lensApp.launcher.recheck()}>
-                  Look again
-                </Button>
-              )}
-            </span>
-          </li>
         </ul>
         <p data-part='hint' className='mx-2 mt-4 mb-0 text-sm/[1.5] text-muted'>
           Uninstall removes only what the app installed. A <code>lens</code> command or a skill folder that came from
           somewhere else is never touched.
         </p>
+        {integrations.length > 0 && (
+          <>
+            <h2 className='mt-6 mb-2 px-2 eyebrow'>Integrations</h2>
+            <ul data-part='integrations' className='m-0 grid list-none gap-3 p-0'>
+              {integrations.map((integration) => (
+                <IntegrationCard key={integration.id} integration={integration} />
+              ))}
+            </ul>
+          </>
+        )}
         <h2 className='mt-6 mb-2 px-2 eyebrow'>Design system</h2>
         <ul className='m-0 grid list-none gap-3 p-0'>
           <li className={clsx(ROW, 'border-line')} id='setup-sandbox'>

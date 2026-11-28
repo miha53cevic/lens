@@ -3,10 +3,11 @@
 // gets no preload, so none of it exists there.
 
 import type { AgentInfo, RepoInfo, Worktree } from '../../cli-app/info.ts';
+import type { IntegrationInfo } from '../../cli-app/integrations.ts';
 import type { ThemeSwatch } from '../../cli-app/render/highlight.ts';
 import type { ReviewChoice } from './choice.ts';
 
-export type { AgentInfo, RepoInfo, ThemeSwatch, Worktree };
+export type { AgentInfo, IntegrationInfo, RepoInfo, ThemeSwatch, Worktree };
 
 export type TabIcon = 'new' | 'folder' | 'setup' | 'sandbox';
 
@@ -30,8 +31,10 @@ export interface StripState {
   fullscreen: boolean;
   /** ⌘ (Ctrl elsewhere) is held on its own: the tabs show the numbers that pick them (main/tabKeys.ts) */
   hints: boolean;
-  /** The lens command or the agent skills need installing, or the picked agent can't run (shared/setup.ts): Setup's button carries a dot */
+  /** The lens command or the agent skills need installing, or an integration lens uses isn't ready (shared/setup.ts): Setup's button carries a dot */
   setupMissing: boolean;
+  /** git wasn't found: lens can't work, so Setup's dot is an error's, over everything else */
+  gitMissing: boolean;
   /** The app's own update: Setup's button carries a dot while one is offered, running or failed */
   update: UpdateState;
 }
@@ -124,8 +127,8 @@ export interface LauncherState {
   /** git's version, or null when it wasn't found */
   git: string | null;
   version: string;
-  /** The agent lens runs itself (the machine's `agent` pick) and whether it can; null when none is picked */
-  agent: AgentInfo | null;
+  /** git, and each outside tool lens uses (the picked agent, Lavish with the Plan tab on), from `lens info --integrations` */
+  integrations: IntegrationInfo[];
   setup: Record<SetupPart, SetupItem>;
   /** The app's own update: whether a newer release is there, and taking it */
   update: UpdateState;
