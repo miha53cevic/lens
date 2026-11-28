@@ -52,8 +52,8 @@ export function Setup() {
             name='Agent skills'
             what={
               <>
-                <code>/lens-review</code>, <code>/lens-build-review</code> and <code>/lens-ask</code>, copied into your
-                agent's skills folder and the shared one other agents read.
+                <code>/lens-review</code> and <code>/lens-ask</code>, copied into your agent's skills folder and the
+                shared one other agents read.
               </>
             }
             item={setup.skills}

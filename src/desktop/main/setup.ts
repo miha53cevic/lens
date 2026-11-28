@@ -16,7 +16,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import type { SetupItem, SetupPart } from '../shared/api.ts';
 import { pathKey } from './cli.ts';
 import { tildePath } from './display.ts';
@@ -159,6 +159,19 @@ const skillsTargets = (env: SetupEnv) => SKILL_DIRS.map((dir) => join(env.home, 
 const skillTargets = (env: SetupEnv) =>
   skillsTargets(env).flatMap((target) => skillNames(env).map((name) => ({ name, target: join(target, name) })));
 
+/** Skills lens used to ship: a copy the app made (its marker) is the app's to remove, on install and uninstall */
+const RETIRED_SKILLS = ['lens-build-review'];
+
+/** The app's own copies of retired skills that are still there */
+const retiredCopies = (env: SetupEnv) =>
+  skillsTargets(env)
+    .flatMap((dir) => RETIRED_SKILLS.map((name) => join(dir, name)))
+    .filter((target) => skillState(target) === 'ours');
+
+function removeRetired(env: SetupEnv): void {
+  for (const target of retiredCopies(env)) rmSync(target, { recursive: true, force: true });
+}
+
 function skillNames(env: SetupEnv): string[] {
   try {
     return readdirSync(skillsSource(env), { withFileTypes: true })
@@ -194,10 +207,19 @@ function skillsItem(env: SetupEnv): SetupItem {
       note: 'Not installed by the app (linked from a checkout?), so the app leaves them alone.',
     };
   }
+  const retired = [...new Set(retiredCopies(env).map((target) => basename(target)))];
+  if (retired.length > 0) {
+    return {
+      state: 'stale',
+      where,
+      note: `${retired.join(', ')} ${retired.length === 1 ? 'is' : 'are'} no longer part of lens. Reinstall to remove ${retired.length === 1 ? 'it' : 'them'}.`,
+    };
+  }
   return { state: 'installed', where, note: null };
 }
 
 async function installSkills(env: SetupEnv): Promise<string> {
+  removeRetired(env);
   let copied = 0;
   for (const { name, target } of skillTargets(env)) {
     if (skillState(target) === 'external') continue;
@@ -210,7 +232,8 @@ async function installSkills(env: SetupEnv): Promise<string> {
 }
 
 async function uninstallSkills(env: SetupEnv): Promise<string> {
-  let removed = 0;
+  let removed = retiredCopies(env).length;
+  removeRetired(env);
   for (const { target } of skillTargets(env)) {
     if (skillState(target) !== 'ours') continue;
     rmSync(target, { recursive: true, force: true });

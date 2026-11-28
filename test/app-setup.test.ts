@@ -154,6 +154,39 @@ test(
   }),
 );
 
+test(
+  "a retired skill: the app's own copies are out of date until installing again removes them; someone else's stays",
+  withHome(async (env, home) => {
+    const skills = join(home, '.claude', 'skills');
+    const shared = join(home, '.agents', 'skills');
+    await install(env, 'skills');
+    for (const dir of [skills, shared]) {
+      mkdirSync(join(dir, 'lens-build-review'));
+      writeFileSync(join(dir, 'lens-build-review', 'SKILL.md'), 'old');
+      writeFileSync(join(dir, 'lens-build-review', '.lens-app'), '');
+    }
+    assert.deepEqual(setupState(env).skills, {
+      state: 'stale',
+      where: '~/.claude/skills · ~/.agents/skills',
+      note: 'lens-build-review is no longer part of lens. Reinstall to remove it.',
+    });
+    await install(env, 'skills');
+    assert.equal(setupState(env).skills.state, 'installed');
+    assert.ok(!existsSync(join(skills, 'lens-build-review')) && !existsSync(join(shared, 'lens-build-review')));
+
+    // without the marker it isn't the app's: left alone, and no reason to ask for anything
+    mkdirSync(join(skills, 'lens-build-review'));
+    writeFileSync(join(skills, 'lens-build-review', 'SKILL.md'), 'mine');
+    assert.equal(setupState(env).skills.state, 'installed');
+    // uninstalling takes the app's retired copy too
+    mkdirSync(join(shared, 'lens-build-review'));
+    writeFileSync(join(shared, 'lens-build-review', '.lens-app'), '');
+    await uninstall(env, 'skills');
+    assert.ok(!existsSync(join(shared, 'lens-build-review')));
+    assert.ok(existsSync(join(skills, 'lens-build-review', 'SKILL.md')));
+  }),
+);
+
 test('terminalPath: the PATH as a list, each folder once', async () => {
   // "win32": no shell is asked, the variable is read whatever its spelling
   assert.deepEqual(await terminalPath({ Path: ['/a', '/b', '/a'].join(delimiter) }, 'win32'), ['/a', '/b']);

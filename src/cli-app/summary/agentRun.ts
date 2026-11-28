@@ -10,7 +10,7 @@ import type { AgentSummaryRun } from '../api/contract.ts';
 /** Past this a run has gone wrong: a big diff's whole run takes minutes, not this */
 const SUMMARY_TIMEOUT_MS = 15 * 60 * 1000;
 
-/** The task, as lens-build-review's subagent gets it. `prepare`: the prepare command (SummaryView.cli). */
+/** The task: /lens-review's, for an agent that runs it headless. `prepare`: the prepare command (SummaryView.cli). */
 export function summaryPrompt(prepare: string): string {
   return `Run \`${prepare}\` and follow the instructions it prints exactly: read the tasks, research
 callers in the repo, write result.json, run \`lens summary submit\`, fix anything it rejects and

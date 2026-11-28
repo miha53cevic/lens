@@ -158,3 +158,15 @@ test('every shortcut key is in the ? help, and a Summary key is in a group that 
     "a key that works on the Summary tab isn't in its groups of the help",
   );
 });
+
+// lens-build-review is retired: the app removes its installed copies (RETIRED_SKILLS in setup.ts),
+// and nothing else may bring it back.
+test('nothing names the retired lens-build-review skill but the list that removes it', () => {
+  const skills = readdirSync(join(ROOT, 'skills')).map((name) => `skills/${name}/SKILL.md`);
+  const named = lines(
+    [...files('', /\.(tsx?|md|json)$/), ...skills, 'README.md', 'CLAUDE.md'],
+    /lens-build-review/,
+    (line, file) => file === 'src/desktop/main/setup.ts' && line.startsWith('const RETIRED_SKILLS'),
+  );
+  assert.deepEqual(named, []);
+});
