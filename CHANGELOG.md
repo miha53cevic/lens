@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.0](https://github.com/miha53cevic/lens/compare/v0.12.0...v0.13.0) (2026-11-28)
+
+
+### Features
+
+* add the TextLink primitive and use it for links in text ([faea186](https://github.com/miha53cevic/lens/commit/faea186d7165566b06243bab8caf07d475371304))
+* check the integrations again from the App page ([f0628ef](https://github.com/miha53cevic/lens/commit/f0628ef2d159a27bf9f9ef8ba32ecf3d9bfee2c1))
+* list the integrations lens uses on the App page ([d1cfbe2](https://github.com/miha53cevic/lens/commit/d1cfbe2684817c2cb4f86c21014cb498fd3edfc8))
+* make the checkout prompt a sentence with a link ([c965d53](https://github.com/miha53cevic/lens/commit/c965d53c610ecba7e05de114ddd9ce756b925482))
+* pick a pull request CLI (gh) under Settings → Experimental ([17900b7](https://github.com/miha53cevic/lens/commit/17900b70729473ff90b2d8a653897a03b05b2dce))
+* refresh the open pull requests from the PR panel ([9be657a](https://github.com/miha53cevic/lens/commit/9be657aa67f2a071c6128124bfe2daae5eab9609))
+* remove the lens-build-review skill ([71890b5](https://github.com/miha53cevic/lens/commit/71890b57f9ec134560b0dea877faa4d579859f61))
+* remove the Plan tab ([8235549](https://github.com/miha53cevic/lens/commit/8235549585611e86f5364f0e305f6dbdbe6ec68a))
+* say when the PR CLI finds no open pull requests ([d981a7a](https://github.com/miha53cevic/lens/commit/d981a7ab265bad67f30e0aa58b95a4e53a48714a))
+
 ## [0.12.0](https://github.com/miha53cevic/lens/compare/v0.11.0...v0.12.0) (2026-11-27)
 
 
