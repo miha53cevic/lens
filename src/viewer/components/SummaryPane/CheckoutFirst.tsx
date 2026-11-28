@@ -1,6 +1,5 @@
 import { FolderGit2, GitBranch } from 'lucide-react';
 import type { SummaryView } from '../../../cli-app/summary/view.ts';
-import { Button } from '../../../ui/Button.tsx';
 import { CopyCommand } from '../../../ui/CopyCommand.tsx';
 import { Spinner } from '../../../ui/Spinner.tsx';
 import { Tag } from '../../../ui/Tag.tsx';
@@ -16,8 +15,8 @@ const SHORT_SHA = 12;
 /**
  * What to do instead of running the summary command: this diff ends at a branch that isn't checked
  * out, and a summary is written from the code on disk (`checkoutFirst` on the server). A branch
- * another worktree has can't be checked out here: it is reviewed there (its path is the way). Otherwise lens can make that
- * worktree (the desktop app then opens the review in it), or the reader checks it out.
+ * another worktree has can't be checked out here: it is reviewed there (its path is the way). Otherwise lens can make
+ * a worktree for it (the desktop app then opens the review in it), or the reader checks it out.
  */
 export function CheckoutFirst({ checkout }: { checkout: NonNullable<SummaryView['checkout']> }) {
   const { branch, worktree } = checkout;
@@ -47,7 +46,21 @@ export function CheckoutFirst({ checkout }: { checkout: NonNullable<SummaryView[
             : review it there.
           </>
         ) : (
-          ", which isn't checked out here."
+          <>
+            , which isn't checked out here:{' '}
+            <TextLink
+              data-part='review-worktree'
+              icon={making ? <Spinner size={11} /> : <FolderGit2 size={11} />}
+              disabled={making}
+              onClick={() => void reviewInWorktree()}
+              {...tipAttrs(
+                'Makes a worktree under .lens/worktrees and reviews it there (in the desktop app, a new tab)',
+              )}
+            >
+              review it in a new worktree
+            </TextLink>
+            .
+          </>
         )}
       </div>
       {worktree ? (
@@ -58,13 +71,9 @@ export function CheckoutFirst({ checkout }: { checkout: NonNullable<SummaryView[
           </div>
         </>
       ) : (
-        <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-          <Button data-part='review-worktree' size='sm' disabled={making} onClick={() => void reviewInWorktree()}>
-            {making ? <Spinner size={13} /> : <FolderGit2 size={13} />}
-            {making ? 'Making the worktree' : 'Review in a worktree'}
-          </Button>
-          <span className='text-sm text-muted'>or check it out:</span>
-          <CopyCommand command={'git checkout ' + branch} />
+        <div>
+          <div className='text-sm text-muted'>Or check it out yourself:</div>
+          <CopyCommand block wrap command={'git checkout ' + branch} />
         </div>
       )}
     </div>

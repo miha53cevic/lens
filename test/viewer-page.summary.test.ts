@@ -140,7 +140,7 @@ test('a diff that ends at a branch not checked out offers a worktree or a checko
     const how = $('#no-summary');
     assert.match(
       how.textContent!,
-      /this diff ends at feature, which isn't checked out here\.Review in a worktreeor check it out/,
+      /this diff ends at feature, which isn't checked out here: review it in a new worktree\.Or check it out yourself:/,
     );
     assert.deepEqual(
       [...how.querySelectorAll('[data-part="copy-cmd-text"]')].map((command) => command.textContent),
@@ -189,7 +189,7 @@ test('Review in a worktree: lens makes it, and the notice turns into reviewing i
     await key('v');
     await settle();
     const button = $('#no-summary [data-part="review-worktree"]') as HTMLButtonElement;
-    assert.equal(button.textContent, 'Review in a worktree');
+    assert.equal(button.textContent, 'review it in a new worktree');
     await click(button);
     await settle();
     assert.deepEqual(
