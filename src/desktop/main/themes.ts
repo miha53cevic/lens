@@ -45,7 +45,7 @@ export class Themes {
     }
   }
 
-  /** At startup, when git is looked for again, and when Setup is opened (to show the integrations as they are now). */
+  /** At startup, when the integrations are checked again, and when Setup is opened (to show the integrations as they are now). */
   async load(): Promise<void> {
     const saved = await this.saved();
     // a saved theme lens doesn't know anymore must not keep the app from starting

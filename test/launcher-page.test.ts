@@ -102,6 +102,7 @@ const START: LauncherState = {
   git: '2.47.1',
   version: '0.1.0',
   integrations: [gitIntegration('2.47.1')],
+  checking: false,
   setup: {
     cli: { state: 'installed', where: '~/.local/bin/lens', note: null },
     skills: { state: 'installed', where: '~/.claude/skills · ~/.agents/skills', note: null },
@@ -835,9 +836,14 @@ pageTest(
     await click($('#setup-cli button'));
     assert.deepEqual(page.calls.at(-1), ['install', 'cli'], 'reinstalling is installing again');
 
+    // logged in or installed from a terminal since: the section's Check again asks lens again
     await page.push({ ...SETUP, git: null, integrations: [gitIntegration(null)] });
-    await click($('#setup-git button'));
+    assert.equal($$('#setup-git button').length, 0, 'no button of its own on the card');
+    await click($('#integrations-check'));
     assert.deepEqual(page.calls.at(-1), ['recheck']);
+    await page.push({ ...SETUP, checking: true });
+    assert.ok(($('#integrations-check') as HTMLButtonElement).disabled, 'a check under way is not asked for twice');
+    assert.ok($('#integrations-check').hasAttribute('data-checking'));
 
     await click($('#setup-sandbox button'));
     assert.deepEqual(page.calls.at(-1), ['sandbox'], 'the way to the sandbox');
@@ -894,7 +900,6 @@ pageTest('Setup: the integrations lens uses, each in its states', 'launcher', SE
   assert.ok($('#setup-git').hasAttribute('data-needed'), 'no git: an error, lens needs it');
   assert.ok($('#setup-git .dot').className.includes('--danger'));
   assert.equal(text('#setup-git [data-part="setup-state"]'), 'Not found');
-  assert.equal(text('#setup-git button'), 'Look again');
 });
 
 pageTest("Setup: the app's update, from asking to restarting", 'launcher', SETUP, async (page) => {

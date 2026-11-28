@@ -1,6 +1,9 @@
 import clsx from 'clsx';
-import { MessageSquare, Shapes, Terminal } from 'lucide-react';
+import { MessageSquare, RefreshCw, Shapes, Terminal } from 'lucide-react';
 import { Button } from '../../../../ui/Button.tsx';
+import { IconButton } from '../../../../ui/IconButton.tsx';
+import { Spinner } from '../../../../ui/Spinner.tsx';
+import { tipAttrs } from '../../../../ui/Tip.tsx';
 import { useApp } from '../../store.ts';
 import { ROW } from './const.ts';
 import { IntegrationCard } from './IntegrationCard.tsx';
@@ -12,6 +15,7 @@ export function Setup() {
   const setup = useApp((state) => state.setup);
   const version = useApp((state) => state.version);
   const integrations = useApp((state) => state.integrations);
+  const checking = useApp((state) => state.checking);
   const busy = useApp((state) => state.status.kind === 'working');
   const update = useApp((state) => state.update);
   const whatsNew = useApp((state) => state.whatsNew);
@@ -66,7 +70,21 @@ export function Setup() {
         </p>
         {integrations.length > 0 && (
           <>
-            <h2 className='mt-6 mb-2 px-2 eyebrow'>Integrations</h2>
+            <div className='mt-6 mb-1 flex items-center justify-between px-2'>
+              <h2 className='m-0 eyebrow'>Integrations</h2>
+              {/* logged in or installed from a terminal since: nothing else tells the app */}
+              <IconButton
+                id='integrations-check'
+                size='sm'
+                label='Check again'
+                {...tipAttrs('Check again')}
+                disabled={checking}
+                data-checking={checking || undefined}
+                onClick={() => window.lensApp.launcher.recheck()}
+              >
+                {checking ? <Spinner size={12} /> : <RefreshCw size={12} />}
+              </IconButton>
+            </div>
             <ul data-part='integrations' className='m-0 grid list-none gap-3 p-0'>
               {integrations.map((integration) => (
                 <IntegrationCard key={integration.id} integration={integration} />

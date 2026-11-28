@@ -132,6 +132,8 @@ export interface LauncherState {
   version: string;
   /** git, and each outside tool lens uses (the picked agent, the picked PR CLI), from `lens info --integrations` */
   integrations: IntegrationInfo[];
+  /** They are being asked about again (the App page's Check again): the page waits instead of asking twice */
+  checking: boolean;
   setup: Record<SetupPart, SetupItem>;
   /** The app's own update: whether a newer release is there, and taking it */
   update: UpdateState;
@@ -183,7 +185,7 @@ export interface LauncherApi {
   back(): void;
   /** Show the lens that already runs for this repository in this tab */
   showRunning(): void;
-  /** Look for git again */
+  /** Ask about the integrations again (the App page's Check again, git's Look again) */
   recheck(): void;
   setup(): void;
   /** The design system's sandbox, in a tab of its own */

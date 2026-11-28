@@ -87,6 +87,8 @@ export class AppWindow implements TabHost {
   private pageBackground: string | null = null;
   /** The tabs show their numbers (⌘ held alone) */
   private hints = false;
+  /** `lens info --integrations` runs again, for Check again or git's Look again */
+  private checking = false;
   private readonly tabKeys = new TabKeys(process.platform, {
     hints: (on) => {
       this.hints = on;
@@ -428,6 +430,7 @@ export class AppWindow implements TabHost {
       git: themes.git,
       version: themes.version,
       integrations: themes.integrations,
+      checking: this.checking,
       setup: setupState(setup),
       update: this.deps.updater.state,
       whatsNew: this.deps.whatsNew,
@@ -637,8 +640,15 @@ export class AppWindow implements TabHost {
       back: () => tab.back(),
       showRunning: () => tab.showRunning(),
       recheck: async () => {
-        await this.deps.themes.load().catch(() => {});
+        if (this.checking) return;
+        this.checking = true;
         this.show();
+        try {
+          await this.deps.themes.load().catch(() => {});
+        } finally {
+          this.checking = false;
+          this.show();
+        }
       },
       setup: () => this.openSetup(),
       sandbox: () => this.openSandbox(),

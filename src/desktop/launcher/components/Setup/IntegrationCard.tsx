@@ -3,7 +3,6 @@ import clsx from 'clsx';
 import { Check, GitBranch, GitPullRequest, Sparkles } from 'lucide-react';
 import type { IntegrationInfo } from '../../../shared/api.ts';
 import { integrationNeedsYou } from '../../../shared/setup.ts';
-import { Button } from '../../../../ui/Button.tsx';
 import { CopyCommand } from '../../../../ui/CopyCommand.tsx';
 import { ROW } from './const.ts';
 
@@ -17,7 +16,7 @@ const ICONS: Record<IntegrationInfo['kind'], ReactNode> = {
 /**
  * An outside tool lens uses, and whether it's ready. Its words come from `lens info --integrations`;
  * the app knows no integration of its own. Nothing to install here: getting it is the tool's own
- * step. A required one that's missing (git) is an error, and can be looked for again.
+ * step, and the section's Check again looks again. A required one that's missing (git) is an error.
  */
 export function IntegrationCard({ integration }: { integration: IntegrationInfo }) {
   const needed = integrationNeedsYou(integration);
@@ -73,11 +72,6 @@ export function IntegrationCard({ integration }: { integration: IntegrationInfo 
           >
             {integration.label}
           </span>
-        )}
-        {error && (
-          <Button size='sm' onClick={() => window.lensApp.launcher.recheck()}>
-            Look again
-          </Button>
         )}
       </span>
     </li>
