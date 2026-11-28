@@ -1,4 +1,4 @@
-// The Code view, the Summary tab and the Plan tab: switching between them, jumping to a line.
+// The Code view and the Summary tab: switching between them, jumping to a line.
 
 import type { StampResponse } from '../../cli-app/api/contract.ts';
 import { commit, getState, type LensState, toggled, update, type View } from '../store.ts';
@@ -10,7 +10,6 @@ import { revealInTree } from './tree.ts';
 import { isBusy } from '../model/status.ts';
 import type { Watcher } from '../../ui/poll.ts';
 import { api, noteDone, reach, tracked } from './status.ts';
-import { loadPlans } from './planTab.ts';
 import { measure } from './timings.ts';
 
 function viewChange(state: LensState, view: View): Partial<LensState> {
@@ -21,15 +20,12 @@ function viewChange(state: LensState, view: View): Partial<LensState> {
 export function setView(view: View): void {
   const state = getState();
   if (view === 'summary' && !state.data.summary) return;
-  if (view === 'plan' && !state.data.planTab) return;
   if (view !== state.view) measure('view ' + view)();
   update({ ...viewChange(state, view), ...(view === 'summary' && { summaryChecking: true }) });
   if (view === 'summary') {
     if (state.summaryDot) loadSummary().finally(() => update({ summaryChecking: false }));
     else void checkStamp(); // a submit since the last poll
   }
-  // the list as it is now: a plan written while the tab was away shows at once
-  if (view === 'plan' && state.view !== 'plan') void loadPlans(state.plan.list !== null);
 }
 
 /** `branch`: another branch was checked out, and the summary is read under its key now */
@@ -54,12 +50,10 @@ async function loadSummary(branch = false): Promise<void> {
 export async function checkStamp(): Promise<void> {
   try {
     // not a slow action: only whether the server is there goes to the status bar
-    // the Plan tab's list only while it's shown: reading it asks Lavish
-    const response = await reach(getState().view === 'plan' ? '/api/stamp?plans' : '/api/stamp');
+    const response = await reach('/api/stamp');
     if (!response.ok) return;
     const stamp: StampResponse = await response.json();
-    const { data, changedOnDisk, summaryBuild, summaryDot, view, plan } = getState();
-    if (view === 'plan' && stamp.plans !== null && plan.list && stamp.plans !== plan.list.stamp) void loadPlans(true);
+    const { data, changedOnDisk, summaryBuild, summaryDot, view } = getState();
     // only what both sides know: a review without a fingerprint (a PR) claims nothing
     const changed = stamp.change !== null && data.changeStamp !== null && stamp.change !== data.changeStamp;
     if (changed !== changedOnDisk) update({ changedOnDisk: changed });
@@ -103,11 +97,7 @@ export const stampWatcher: Watcher = {
   when: () => {
     const state = getState();
     // TypeScript's server: the status bar's notice is only as true as the last poll
-    const watched =
-      state.data.summary !== null ||
-      state.data.changeStamp !== null ||
-      state.view === 'plan' ||
-      state.data.typescriptLsp;
+    const watched = state.data.summary !== null || state.data.changeStamp !== null || state.data.typescriptLsp;
     return watched && !isBusy(state, 'refresh');
   },
   run: checkStamp,

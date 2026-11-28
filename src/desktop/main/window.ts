@@ -21,8 +21,7 @@ import { MIN_SIZE, placeWindow } from './bounds.ts';
 import type { LensCli } from './cli.ts';
 import { tildePath } from './display.ts';
 import { dispatch, type Handlers } from './ipc.ts';
-import { APP_ORIGIN, allowFrames, allowOrigin, appPagePreferences, isAppPage, viewerPreferences } from './security.ts';
-import { planProxyOrigin } from './session.ts';
+import { APP_ORIGIN, allowOrigin, appPagePreferences, isAppPage, viewerPreferences } from './security.ts';
 import { releaseUrl } from '../shared/release.ts';
 import { integrationNeedsYou, needsYou, SETUP_NAMES } from '../shared/setup.ts';
 import { install, setupState, uninstall, type SetupEnv } from './setup.ts';
@@ -294,8 +293,7 @@ export class AppWindow implements TabHost {
   }
 
   /**
-   * The active tab's page in view, under the strip; every other view hidden. A page full screen (the
-   * Plan tab's plan) stays under it too: Electron takes the window full screen, and the tabs stay in reach.
+   * The active tab's page in view, under the strip; every other view hidden.
    */
   private layout(): void {
     const [width, height] = this.win.getContentSize();
@@ -360,9 +358,6 @@ export class AppWindow implements TabHost {
       view.setBackgroundColor(this.background());
       allowOrigin(view.webContents, new URL(url).origin);
       this.watchKeys(view.webContents);
-      // the Plan tab frames Lavish through the viewer's own proxy (server.json says where)
-      const plans = tab.repo ? planProxyOrigin(tab.repo.root) : null;
-      if (plans) allowFrames(view.webContents, plans);
       view.webContents.on('dom-ready', () => {
         void view.webContents.insertCSS(HIDE_VIEWER_THEME_BUTTON).catch(() => {});
       });

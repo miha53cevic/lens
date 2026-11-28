@@ -14,10 +14,7 @@ import { reviewWorktree } from '../../summary/store.ts';
 import { createNoteRoutes } from '../../notes/routes.ts';
 import { notesFor, type ReaderNote } from '../../notes/store.ts';
 import { createMarkRoutes } from '../../marks/routes.ts';
-import { createPlanRoutes, plansNow } from '../../plan/routes.ts';
 import { createLspRoutes } from '../../lsp/routes.ts';
-import { hostEnv } from '../../plan/lavish.ts';
-import { startPlanProxy } from '../../plan/proxy.ts';
 import { marksFor, type ReviewMarks } from '../../marks/store.ts';
 import { isLocalRequest, readCookie, sendJson } from './http.ts';
 import type {
@@ -90,8 +87,6 @@ export interface ViewerInput {
   buildPreviews: boolean;
   /** Check yourself, the same way */
   selfChecks: boolean;
-  /** The Plan tab, the same way: a feature still behind its switch */
-  planTab: boolean;
   /** TypeScript's hover and go to definition (lsp/), the same way: a feature still behind its switch */
   typescriptLsp: boolean;
   /** Timings (src/cli-app/timings.ts), the same way: the viewer measures its steps too while they're on */
@@ -356,9 +351,6 @@ export async function serveViewer(
     () => current,
     () => savedVersion++,
   );
-  // the Plan tab's frame loads Lavish's page through this (plan/proxy.ts)
-  const planProxy = await startPlanProxy(opts.port);
-  const plans = createPlanRoutes(() => current.root, planProxy);
   // the root of the analysis that wrote server.json — a refresh can't move it
   const infoRoot = input.root;
   const summaryRunner = createSummaryRunner();
@@ -541,15 +533,13 @@ export async function serveViewer(
       syncSummary();
       return current.summary;
     })
-    .json('GET /api/stamp', noBody, async (_, { url }) => {
+    .json('GET /api/stamp', noBody, async () => {
       syncSummary();
       const stamp: StampResponse = {
         summary: current.summary?.stamp ?? null,
         key: current.summary?.key ?? null,
         change: await changeNow(),
         building: buildingNow(),
-        // only the Plan tab asks: the list reads Lavish's state and asks its server
-        plans: url.searchParams.has('plans') ? (await plansNow(current.root, hostEnv())).stamp : null,
         lsp: lsp.status(),
         agentRun: current.agent ? summaryRunner.state() : null,
         agentRuns: agentRuns(),
@@ -652,7 +642,6 @@ export async function serveViewer(
     })
     .use(notes)
     .use(marks)
-    .use(plans)
     .use(lsp.router)
     .use(ask);
 
@@ -685,7 +674,7 @@ export async function serveViewer(
   });
   server.listen(opts.port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${opts.port}/`;
-    writeServerInfo(infoRoot, opts.port, planProxy.port); // before the banner: whoever waits for it can `lens ask` right away
+    writeServerInfo(infoRoot, opts.port); // before the banner: whoever waits for it can `lens ask` right away
     console.log(`lens viewer on ${url}  (ctrl-c to stop)`);
     record('cli', 'ready', sinceStart());
     process.on('SIGINT', stop);
@@ -715,18 +704,17 @@ export async function serveViewer(
 }
 
 function parseSettings(raw: unknown): SettingsRequest | { error: string } {
-  const { buildPreviews, selfChecks, planTab, typescriptLsp, timings, agent, prCli } = (
+  const { buildPreviews, selfChecks, typescriptLsp, timings, agent, prCli } = (
     raw && typeof raw === 'object' ? raw : {}
   ) as Record<string, unknown>;
   const given = {
     ...(buildPreviews !== undefined && { buildPreviews }),
     ...(selfChecks !== undefined && { selfChecks }),
-    ...(planTab !== undefined && { planTab }),
     ...(typescriptLsp !== undefined && { typescriptLsp }),
     ...(timings !== undefined && { timings }),
   };
   if (Object.keys(given).length === 0 && agent === undefined && prCli === undefined)
-    return { error: 'name buildPreviews, selfChecks, planTab, typescriptLsp, timings, agent or prCli' };
+    return { error: 'name buildPreviews, selfChecks, typescriptLsp, timings, agent or prCli' };
   if (Object.values(given).some((on) => typeof on !== 'boolean')) return { error: 'a switch must be true or false' };
   if (agent !== undefined && agent !== null && !isAgentId(agent))
     return { error: "agent must be null or a runner's id" };

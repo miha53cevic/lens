@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Check, ClipboardList, GitBranch, GitPullRequest, Sparkles } from 'lucide-react';
+import { Check, GitBranch, GitPullRequest, Sparkles } from 'lucide-react';
 import type { IntegrationInfo } from '../../../shared/api.ts';
 import { integrationNeedsYou } from '../../../shared/setup.ts';
 import { Button } from '../../../../ui/Button.tsx';
@@ -11,7 +11,6 @@ import { ROW } from './const.ts';
 const ICONS: Record<IntegrationInfo['kind'], ReactNode> = {
   git: <GitBranch size={16} />,
   agent: <Sparkles size={16} />,
-  plans: <ClipboardList size={16} />,
   prs: <GitPullRequest size={16} />,
 };
 

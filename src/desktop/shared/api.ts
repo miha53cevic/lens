@@ -130,7 +130,7 @@ export interface LauncherState {
   /** git's version, or null when it wasn't found */
   git: string | null;
   version: string;
-  /** git, and each outside tool lens uses (the picked agent, Lavish with the Plan tab on), from `lens info --integrations` */
+  /** git, and each outside tool lens uses (the picked agent, the picked PR CLI), from `lens info --integrations` */
   integrations: IntegrationInfo[];
   setup: Record<SetupPart, SetupItem>;
   /** The app's own update: whether a newer release is there, and taking it */

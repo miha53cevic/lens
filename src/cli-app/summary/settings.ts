@@ -16,7 +16,6 @@ import { writeAtomic } from './store.ts';
 export interface LocalSettings {
   buildPreviews?: boolean;
   selfChecks?: boolean;
-  planTab?: boolean;
   typescriptLsp?: boolean;
   timings?: boolean;
   /** The reader's pick, over the config's: null picks their own agent even where the config names one */
@@ -116,7 +115,6 @@ export function readSettings(): LocalSettings {
     return {
       ...(typeof raw?.buildPreviews === 'boolean' ? { buildPreviews: raw.buildPreviews } : {}),
       ...(typeof raw?.selfChecks === 'boolean' ? { selfChecks: raw.selfChecks } : {}),
-      ...(typeof raw?.planTab === 'boolean' ? { planTab: raw.planTab } : {}),
       ...(typeof raw?.typescriptLsp === 'boolean' ? { typescriptLsp: raw.typescriptLsp } : {}),
       ...(typeof raw?.timings === 'boolean' ? { timings: raw.timings } : {}),
       ...(raw?.agent === null || isAgentId(raw?.agent) ? { agent: raw.agent } : {}),
@@ -151,11 +149,6 @@ export function buildPreviewsOn(config: LensConfig): boolean {
 /** Whether summary mode asks for questions the reader can check themselves with: off unless they turn it on. */
 export function selfChecksOn(config: LensConfig): boolean {
   return readSettings().selfChecks ?? config.selfChecks;
-}
-
-/** Whether the viewer shows the Plan tab: the reader's switch, else the config's (off). */
-export function planTabOn(config: LensConfig): boolean {
-  return readSettings().planTab ?? config.planTab;
 }
 
 /** Whether the viewer asks TypeScript about the code under the pointer: the reader's switch, else the config's (off). */

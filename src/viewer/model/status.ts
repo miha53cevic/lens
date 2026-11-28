@@ -6,7 +6,6 @@ import type { LensState } from '../store.ts';
 import { plural } from '../shared.ts';
 import type { BuildProgress, BuildStage } from '../../cli-app/summary/progress.ts';
 import { listModel } from './summaryList.ts';
-import { pickedPlan, planName } from './planTab.ts';
 
 export type StatusKind = 'gone' | 'failed' | 'working' | 'waiting' | 'done' | 'idle';
 /** What the status's click does: where it leads, or what it does to the status (the handlers are in components/StatusBar/const.ts) */
@@ -54,8 +53,7 @@ const working: StatusSource = (state) => {
 const waitingForAgent: StatusSource = (state) => {
   const question = waitingQuestion(state);
   if (!question) return null;
-  // the Plan tab has no rail to open
-  const action = state.ask.open || state.view === 'plan' ? null : 'openAsk';
+  const action = state.ask.open ? null : 'openAsk';
   // nobody will answer it: say that instead of counting the wait
   if (!state.ask.data.listening) {
     return { kind: 'waiting', label: 'No agent for your question', detail: 'run /lens-ask in your agent', action };
@@ -229,15 +227,6 @@ const configProblems: NoticeSource = (state) => {
   };
 };
 
-const planAgent: NoticeSource = (state) => {
-  // the list is read again only while the Plan tab shows: elsewhere who polls isn't known
-  const plan = state.view === 'plan' ? pickedPlan(state) : null;
-  if (!plan || state.plan.frame?.file !== plan.file || plan.session?.status !== 'open' || state.serverGone) return null;
-  return plan.session.listening
-    ? { id: 'plan-agent', text: 'Agent listening on ' + planName(plan), tone: 'live', action: null }
-    : { id: 'plan-agent', text: 'No agent on this plan', tone: 'warn', action: null };
-};
-
 const typescriptServer: NoticeSource = (state) => {
   // known only from the stamp poll, which runs while the switch is on
   const lsp = state.lspStatus;
@@ -300,7 +289,6 @@ const NOTICE_SOURCES: NoticeSource[] = [
   staleSummaries,
   newSummary,
   summaryStalled,
-  planAgent,
   typescriptServer,
 ];
 

@@ -2,17 +2,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { basename } from 'node:path';
 import { loadConfig } from './config.ts';
-import { agentOn, planTabOn, prCliOn } from './summary/settings.ts';
+import { agentOn, prCliOn } from './summary/settings.ts';
 import { agentRunner, type AgentId, type AgentStatus } from './agents/index.ts';
-import {
-  agentIntegration,
-  gitIntegration,
-  lavishIntegration,
-  prCliIntegration,
-  type IntegrationInfo,
-} from './integrations.ts';
+import { agentIntegration, gitIntegration, prCliIntegration, type IntegrationInfo } from './integrations.ts';
 import { prCli, type OpenPr } from './prcli/index.ts';
-import { lavishSetup } from './plan/lavish.ts';
 import { parseWorktrees, untrackedCommand, type Worktree } from './git.ts';
 import { toPosix } from './paths.ts';
 import { matchRemote } from './pr.ts';
@@ -54,8 +47,6 @@ export interface RepoInfo {
   staged: number;
   /** The GitHub repository `lens pr <N>` would fetch from, or null without such a remote */
   github: { remote: string; owner: string; repo: string } | null;
-  /** The Plan tab is on here: then a working tree with nothing in it still opens, on that tab (cli.ts) */
-  planTab: boolean;
   /**
    * HEAD's last commits along first parents (COMMITS_SHOWN, or --commits), newest first: a straight line, so the
    * picker's run between two of them is one `git diff`. Empty before the first commit.
@@ -287,7 +278,6 @@ async function repoInfo(cwd: string, wantedBase: string | undefined, count: numb
     changed: countPaths(changed) + countPaths(untrackedList),
     staged: countPaths(staged),
     github: github ? { remote: github.remote, owner: github.ref.owner, repo: github.ref.repo } : null,
-    planTab: planTabOn(loadConfig(cwd)),
     commits: parseCommits(log ?? '', new Set((branchCommits ?? '').split('\n').filter(Boolean)), shallow === 'true'),
   };
 }
@@ -317,7 +307,6 @@ export async function lensInfo(cwd: string, options: InfoOptions = {}): Promise<
     info.integrations = [gitIntegration(git)];
     if (info.agent) info.integrations.push(agentIntegration(info.agent));
     if (cli && cliStatus) info.integrations.push(prCliIntegration(cli, cliStatus));
-    if (planTabOn(config)) info.integrations.push(lavishIntegration(lavishSetup(cwd)));
   }
   if (options.prs) {
     const github = repo?.github;

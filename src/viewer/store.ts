@@ -13,7 +13,6 @@ import type {
   ClearInfoResponse,
   HoverInfo,
   LspStatus,
-  PlansResponse,
   ViewSettings,
 } from '../cli-app/api/contract.ts';
 import type { ViewerToken } from '../cli-app/render/highlight.ts';
@@ -29,9 +28,7 @@ import { CODE_SIZE_DEFAULT, savedCodeSize } from './codeSize.ts';
 import { savedCodeFont } from './codeFont.ts';
 import { savedZoom, UI_ZOOM_DEFAULT } from '../cli-app/zoom.ts';
 
-export type View = 'code' | 'summary' | 'plan';
-/** The plans the sidebar lists: active ones have a session open in Lavish, pending ones feedback no agent took yet */
-export type PlanFilter = 'all' | 'active' | 'pending';
+export type View = 'code' | 'summary';
 export type { ConcernMark };
 export type SignalId = ConcernKind | 'breaks';
 /** What the list's chips filter by: a signal, any of them, or the concerns the reader dismissed */
@@ -171,18 +168,6 @@ export interface LensState {
   } | null;
   /** The TypeScript server, as the last stamp poll found it; null while the switch is off or before the first poll */
   lspStatus: LspStatus | null;
-  // Plan tab
-  plan: {
-    /** The root's plans as last read; null: not read yet (the tab reads them when it opens) */
-    list: PlansResponse | null;
-    /** The plan shown, by its file; null: New plan */
-    picked: string | null;
-    /** Where the picked plan's frame loads from, once Lavish opened its session */
-    frame: { file: string; url: string } | null;
-    /** The sidebar's filter box: matches a plan's name or its path */
-    query: string;
-    filter: PlanFilter;
-  };
   // Ask rail
   ask: {
     open: boolean;
@@ -318,7 +303,6 @@ const defaultState: LensState = {
   landed: null,
   clearInfo: null,
   settingsPage: 'general',
-  plan: { list: null, picked: null, frame: null, query: '', filter: 'all' },
   ask: {
     open: false,
     width: 360,
@@ -369,7 +353,7 @@ export const scrollStore = createStore<{
   files: Readonly<Record<string, { top: number; left: number }>>;
   /** The sidebar's scroll per view: the tree and the summary list share one scroller */
   nav: Readonly<Record<View, number>>;
-}>()(() => ({ files: {}, nav: { code: 0, summary: 0, plan: 0 } }));
+}>()(() => ({ files: {}, nav: { code: 0, summary: 0 } }));
 
 /** A copy of the set with `key` added or removed. */
 export function toggled<T>(set: ReadonlySet<T>, key: T, on?: boolean): Set<T> {

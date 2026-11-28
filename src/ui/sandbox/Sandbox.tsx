@@ -389,7 +389,7 @@ export function Sandbox() {
           <CopyCommand
             block
             wrap
-            command="/lavish add a cache to the search endpoint. Open it with lavish-axi's --no-open: I'm reviewing it in lens."
+            command='git worktree add .lens/worktrees/3f9c2a1 3f9c2a1 && cd .lens/worktrees/3f9c2a1 && lens diff main...HEAD'
           />
         </div>
         <ProgressRing done={3} total={8} label='files viewed' />

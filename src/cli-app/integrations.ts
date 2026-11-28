@@ -1,16 +1,15 @@
 // The outside tools lens works with, as the app's App page lists them: git always, the picked
-// agent, the picked pull request CLI, and Lavish while the Plan tab is on. One lens doesn't use isn't listed, so the app has
-// nothing to filter. Each one's words are here, so the app knows no integration by name.
+// agent and the picked pull request CLI. One lens doesn't use isn't listed, so the app has nothing
+// to filter. Each one's words are here, so the app knows no integration by name.
 
 import type { AgentInfo } from './info.ts';
 import type { AgentId, AgentStatus } from './agents/index.ts';
 import type { PrCliId } from './prcli/index.ts';
-import type { LavishSetup } from './api/contract.ts';
 
 export interface IntegrationInfo {
-  id: 'git' | 'lavish' | AgentId | PrCliId;
+  id: 'git' | AgentId | PrCliId;
   /** What lens uses it for: the app's icon follows it, so the app names no integration */
-  kind: 'git' | 'agent' | 'plans' | 'prs';
+  kind: 'git' | 'agent' | 'prs';
   name: string;
   /** lens can't work without it (git): missing is an error, not a warning */
   required: boolean;
@@ -91,42 +90,3 @@ export const prCliIntegration = (
     `lens asks ${cli.name} about pull requests.`,
     `Install ${cli.name} to use it for pull requests.`,
   );
-
-const major = (version: string) => Number(version.split('.')[0]);
-
-/** In the order Lavish needs them: node runs its CLI, and the skill is what the agent loads. */
-export function lavishIntegration(setup: LavishSetup): IntegrationInfo {
-  const node = setup.node ? 'node ' + setup.node : null;
-  const base = { id: 'lavish' as const, kind: 'plans' as const, name: 'Lavish', required: false, loginCommand: null };
-  const missing = (says: string, label: string, found: (string | null)[]): IntegrationInfo => ({
-    ...base,
-    state: 'missing',
-    says,
-    label,
-    found: found.filter(Boolean).join(' · ') || null,
-  });
-  if (!setup.node)
-    return missing(`Install node ${setup.nodeNeeded} or newer to use Lavish.`, 'Not installed', [setup.skill]);
-  if (major(setup.node) < setup.nodeNeeded) {
-    return missing(
-      `Lavish needs node ${setup.nodeNeeded} or newer; this machine has node ${setup.node}.`,
-      `Needs node ${setup.nodeNeeded}`,
-      [setup.skill, node],
-    );
-  }
-  if (!setup.cli)
-    return missing("Install Lavish's CLI, or npm's npx, to use Lavish.", 'Not installed', [setup.skill, node]);
-  if (!setup.skill) {
-    return missing("Install the Lavish skill to see your agent's plans in the Plan tab.", 'Not installed', [
-      node,
-      setup.cli,
-    ]);
-  }
-  return {
-    ...base,
-    state: 'ready',
-    says: "lens shows your agent's Lavish plans in the Plan tab.",
-    label: 'Ready',
-    found: [setup.skill, node, setup.cli].join(' · '),
-  };
-}

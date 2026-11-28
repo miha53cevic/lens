@@ -1,8 +1,8 @@
-// The reader's switches (Build previews, Check yourself, Plan tab, the agent), and what the preview frames tell the page.
+// The reader's switches (Build previews, Check yourself, the agent), and what the preview frames tell the page.
 
-import { commit, getState, update } from '../store.ts';
+import { commit, update } from '../store.ts';
 import { hideLspHover } from './lsp.ts';
-import { setView, stampWatcher } from './views.ts';
+import { stampWatcher } from './views.ts';
 import { check } from '../../ui/poll.ts';
 import { askWatcher } from '../ask/rail.ts';
 import { api, noteDone, tracked } from './status.ts';
@@ -42,16 +42,6 @@ export function setBuildPreviews(on: boolean): Promise<boolean> {
       );
     },
   );
-}
-
-/** The switch: the viewer shows the Plan tab. Turned off while it's open, the page goes back to the code. */
-export function setPlanTab(on: boolean): Promise<boolean> {
-  return tracked({ id: 'plan-tab', label: 'Saving Plan tab…', failed: "Couldn't save Plan tab" }, async () => {
-    await api('POST /api/settings', { body: { planTab: on } });
-    if (!on && getState().view === 'plan') setView('code');
-    update((state) => ({ data: { ...state.data, planTab: on } }));
-    noteDone(on ? 'Plan tab on' : 'Plan tab off');
-  });
 }
 
 /** The agent lens runs itself to write the summary and answer Ask questions; null: the reader's own, through the skills. */

@@ -1,8 +1,7 @@
-// The whole page: header, sidebar, editor (code, summary or plan, with the review pill), Ask rail, and the modals.
+// The whole page: header, sidebar, editor (code or summary, with the review pill), Ask rail, and the modals.
 
 import { useLens } from '../store.ts';
 import { navShown } from '../model/tree.ts';
-import { askShown } from '../model/askContext.ts';
 import { setNavWidth } from '../actions/prefs.ts';
 import { askSetWidth } from '../ask/rail.ts';
 import { Header } from './Header/index.tsx';
@@ -10,7 +9,6 @@ import { Nav } from './Nav/index.tsx';
 import { Tabs } from './Tabs/index.tsx';
 import { CodePane } from './CodePane/index.tsx';
 import { SummaryPane } from './SummaryPane/index.tsx';
-import { PlanPane } from './PlanPane/index.tsx';
 import { AskRail } from './AskRail/index.tsx';
 import { Resizer } from './Resizer.tsx';
 import { SettingsDialog } from './SettingsDialog/index.tsx';
@@ -28,7 +26,7 @@ export function App() {
   const { ended, navVisible, askOpen } = useLens((state) => ({
     ended: state.ended,
     navVisible: navShown(state),
-    askOpen: askShown(state),
+    askOpen: state.ask.open,
   }));
   if (ended) return <div className='ended'>Session ended: the lens server has stopped. You can close this tab.</div>;
 
@@ -58,7 +56,6 @@ export function App() {
           <Tabs />
           <CodePane />
           <SummaryPane />
-          <PlanPane />
           <ReviewPill />
         </div>
         <Resizer

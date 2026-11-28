@@ -19,7 +19,7 @@ import {
 } from '../src/desktop/shared/api.ts';
 import { LAUNCHER_CALLS, MENU_CALLS, STRIP_CALLS } from '../src/desktop/shared/ipc.ts';
 import { themeAttributes } from '../src/desktop/shared/page.ts';
-import { agentIntegration, gitIntegration, lavishIntegration } from '../src/cli-app/integrations.ts';
+import { agentIntegration, gitIntegration } from '../src/cli-app/integrations.ts';
 
 const app = join(import.meta.dirname, '..', 'src', 'desktop');
 const ui = join(import.meta.dirname, '..', 'src', 'ui');
@@ -49,7 +49,6 @@ const REPO: RepoInfo = {
   changed: 0,
   staged: 2,
   github: { remote: 'origin', owner: 'acme', repo: 'storefront' },
-  planTab: false,
   commits: [
     commit('d', 'c', 'Show the total', true),
     commit('c', 'b', 'Count the orders', true),
@@ -423,23 +422,6 @@ pageTest(
       ['openWorktree', '/Users/ana/repos/storefront-wt/perf'],
       ['openWorktree', '/Users/ana/repos/storefront'],
     ]);
-  },
-);
-
-pageTest(
-  'the picker on a clean branch with the Plan tab: the working tree opens, to start a feature there',
-  'launcher',
-  { ...PICKER, repo: { ...REPO, changed: 0, staged: 0, ahead: 0, planTab: true } },
-  async (page) => {
-    assert.deepEqual(choices(), ['*worktree', 'staged', 'commits', 'branch', 'custom']);
-    assert.ok(!$('[data-part="choice"][data-range="worktree"]').hasAttribute('data-disabled'));
-    assert.equal(
-      text('[data-part="choice"][data-range="worktree"] [data-part="choice-sub"]'),
-      'Nothing yet: it opens on the Plan tab, to start a feature',
-    );
-    assert.equal(document.querySelector('[data-part="picker-problem"]'), null);
-    await click($('#open-review'));
-    assert.deepEqual(page.calls, [['open', { kind: 'diff', range: 'worktree' }]]);
   },
 );
 
@@ -907,18 +889,6 @@ pageTest('Setup: the integrations lens uses, each in its states', 'launcher', SE
   await page.push(withIntegrations(agentIntegration({ ...CLAUDE, problem: 'unknown' })));
   assert.ok(!card().hasAttribute('data-needed'), "what lens can't read is no alarm");
   assert.equal($$('#setup-claude .dot').length, 0);
-
-  const lavish = { skill: '~/.claude/skills/lavish', node: '22.11.0', nodeNeeded: 22, cli: 'npx' as const };
-  await page.push(withIntegrations(lavishIntegration(lavish)));
-  assert.equal(
-    text('#setup-lavish'),
-    "Lavishlens shows your agent's Lavish plans in the Plan tab.~/.claude/skills/lavish · node 22.11.0 · npxReady",
-  );
-  await page.push(withIntegrations(lavishIntegration({ ...lavish, skill: null })));
-  assert.ok($('#setup-lavish').hasAttribute('data-needed'));
-  assert.match(text('#setup-lavish'), /^LavishInstall the Lavish skill .*Not installed$/);
-  await page.push(withIntegrations(lavishIntegration({ ...lavish, node: '18.19.0', cli: null })));
-  assert.equal(text('#setup-lavish [data-part="setup-state"]'), 'Needs node 22');
 
   await page.push({ ...SETUP, git: null, integrations: [gitIntegration(null)] });
   assert.ok($('#setup-git').hasAttribute('data-needed'), 'no git: an error, lens needs it');

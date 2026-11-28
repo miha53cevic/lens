@@ -6,12 +6,10 @@ export interface KeyHelp {
   hint?: string;
   /** Works only on a diff: tagged "diff" */
   diff?: boolean;
-  /** Shown only with the Plan tab on */
-  plan?: boolean;
 }
 
 /** Where a group's keys work: everywhere, or in one view (the store's View, spelled out: test/rules.test.ts reads this file without the viewer) */
-export type KeyScope = 'global' | 'code' | 'summary' | 'plan';
+export type KeyScope = 'global' | 'code' | 'summary';
 
 export interface KeyGroup {
   id: string;
@@ -41,7 +39,6 @@ export const KEY_GROUPS: KeyGroup[] = [
     scope: 'global',
     keys: [
       { action: 'Code ↔ Summary', keys: ['v'], diff: true },
-      { action: 'Plan ↔ Code', keys: ['p'], plan: true },
       { action: 'Sidebar', keys: ['s'] },
       { action: 'Ask rail', keys: ['\\'] },
     ],
@@ -102,16 +99,6 @@ export const KEY_GROUPS: KeyGroup[] = [
       { action: 'Open in code', keys: ['o'] },
       { action: 'Mark viewed', keys: ['m'], hint: 'the inbox: read, and on' },
       { action: 'Filter changes', keys: ['/'] },
-    ],
-  },
-  {
-    id: 'plan',
-    label: 'Plan',
-    scope: 'plan',
-    keys: [
-      { action: 'New plan', keys: ['g'] },
-      { action: 'Full screen', keys: ['f'], hint: 'Esc leaves it' },
-      { action: 'Filter plans', keys: ['/'] },
     ],
   },
 ];

@@ -101,7 +101,7 @@ export interface InfoQuery {
   themes?: boolean;
   /** This theme instead of the config's: with `themes`, its colors come along */
   theme?: string;
-  /** --integrations: git, the agent and Lavish, and whether each is ready */
+  /** --integrations: git, the agent and the PR CLI, and whether each is ready */
   integrations?: boolean;
   /** --prs: the open pull requests, from the PR CLI */
   prs?: boolean;

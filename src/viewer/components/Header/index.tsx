@@ -1,11 +1,10 @@
-// The header: the sidebar toggle, the change's name, Code | Summary | Plan, and the session's buttons.
+// The header: the sidebar toggle, the change's name, Code | Summary, and the session's buttons.
 // Everything else (Settings, the shortcuts, expand / collapse all, end session) is in ⋯.
 
 import { MessageSquare, PanelLeft, RefreshCw, Search } from 'lucide-react';
 import { useLens } from '../../store.ts';
 import { treeModel } from '../../model/tree.ts';
 import { isBusy } from '../../model/status.ts';
-import { askShown } from '../../model/askContext.ts';
 import { refresh } from '../../actions/session.ts';
 import { openSearch } from '../../actions/dialogs.ts';
 import { toggleNav } from '../../actions/prefs.ts';
@@ -23,11 +22,10 @@ const prLabel = (label: string, title: string | null) => (title ? `${label} · $
 
 export function Header() {
   const header = useLens((state) => ({
-    navToggleShown: state.view !== 'code' || treeModel(state).hasTree,
+    navToggleShown: state.view === 'summary' || treeModel(state).hasTree,
     label: state.data.label,
     prTitle: state.data.prTitle,
-    askOpen: askShown(state),
-    askOff: state.view === 'plan',
+    askOpen: state.ask.open,
     canRefresh: state.data.canRefresh,
     refreshing: isBusy(state, 'refresh'),
   }));
@@ -60,14 +58,7 @@ export function Header() {
       <IconButton id='search-btn' label='Search in files' shortcut='⌘P' onClick={() => openSearch()}>
         <Search size={16} />
       </IconButton>
-      <IconButton
-        id='ask-btn'
-        label='Ask your agent'
-        shortcut='a'
-        aria-pressed={header.askOpen}
-        disabled={header.askOff}
-        onClick={askToggle}
-      >
+      <IconButton id='ask-btn' label='Ask your agent' shortcut='a' aria-pressed={header.askOpen} onClick={askToggle}>
         <MessageSquare size={16} />
       </IconButton>
       <TopBarDivider />

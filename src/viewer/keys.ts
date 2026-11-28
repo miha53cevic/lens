@@ -21,7 +21,6 @@ import {
   toggleUnitViewed,
 } from './actions/prefs.ts';
 import { setView } from './actions/views.ts';
-import { pickPlan, planFullScreen } from './actions/planTab.ts';
 import { stepNote } from './actions/noteSteps.ts';
 import { askOpenAndFocus, askToggle } from './ask/rail.ts';
 import { isDiffMode } from './shared.ts';
@@ -29,10 +28,7 @@ import { isDiffMode } from './shared.ts';
 /** The keys that also work on the Summary tab: the view settings' keys act on the open unit's code. */
 const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'l', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
 /** Every key a shortcut takes, on either tab. */
-const SHORTCUT_KEYS = [...SUMMARY_KEYS, 'v', 'p', 'j', 'k', 'w', 'm', 'o', 'g', '/', 'f'];
-/** The keys that do something on the Plan tab: the rest act on code it doesn't show. */
-// no a or \\: the Ask rail is about code, and the Plan tab has none
-const PLAN_KEYS = ['?', ',', 'v', 'p', 's', 'r', '/', 'f', 'g'];
+const SHORTCUT_KEYS = [...SUMMARY_KEYS, 'v', 'j', 'k', 'w', 'm', 'o', 'g', '/'];
 
 /** Shows the nav (if it's collapsed, and remembers that) and focuses one of its filters. */
 function focusFilter(selector: string) {
@@ -61,23 +57,6 @@ export function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'v' && state.data.summary) {
     setView(state.view === 'summary' ? 'code' : 'summary');
     return;
-  }
-  if (event.key === 'p' && state.data.planTab) {
-    setView(state.view === 'plan' ? 'code' : 'plan');
-    return;
-  }
-  if (state.view === 'plan') {
-    if (!PLAN_KEYS.includes(event.key)) return;
-    switch (event.key) {
-      case 'f':
-        return planFullScreen();
-      case 'g':
-        return pickPlan(null);
-      case '/':
-        focusFilter('#plan-filter input');
-        event.preventDefault();
-        return;
-    }
   }
   if (state.view === 'summary') {
     switch (event.key) {

@@ -25,8 +25,8 @@ usage:
   lens config [--json]        the config in effect, where each value comes from, and its problems
   lens info [--json]          what could be reviewed here: the repository, its branches and
                               changes (--base <ref> to compare against, --themes for the themes' colors,
-                              --integrations for git, the agent, the PR CLI and Lavish, and whether each
-                              is ready, --prs for the open pull requests from the PR CLI)
+                              --integrations for git, the agent and the PR CLI, and whether each is
+                              ready, --prs for the open pull requests from the PR CLI)
 
 summary mode (written by your own coding agent — see skills/lens-review):
   lens summary prepare [diff-args | pr <url|N>]
@@ -166,11 +166,7 @@ async function main(): Promise<void> {
   if (!opts.json) warmHighlighter();
   const initial = await timed('cli', 'analyze', () => analyze(command, rest, cwd, config, { withSummary: !opts.json }));
   const { files, deleted, excluded, renamed, binary } = initial;
-  // with the Plan tab, a diff with nothing in it yet still opens: a feature starts there, on a clean
-  // branch, and the code it builds comes in with a refresh
-  const planFirst = command === 'diff' && initial.planTab && !opts.json;
   if (
-    !planFirst &&
     files.length === 0 &&
     deleted.length === 0 &&
     excluded.length === 0 &&

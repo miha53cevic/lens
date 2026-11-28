@@ -39,7 +39,6 @@
 
   "buildPreviews": true,
   "selfChecks": false,
-  "planTab": false,
   "typescriptLsp": false,
   "timings": true,
   "agent": null,

@@ -43,7 +43,6 @@ const EMPTY_CONFIG: LensConfig = {
   exclude: [],
   buildPreviews: true,
   selfChecks: false,
-  planTab: false,
   typescriptLsp: false,
   timings: false,
   agent: null,
@@ -53,7 +52,7 @@ const EMPTY_CONFIG: LensConfig = {
 type Field = keyof LensConfig;
 const STRING_LISTS = ['keepCommentMarkers', 'testFilePatterns', 'exclude'] as const;
 type StringList = (typeof STRING_LISTS)[number];
-const BOOLEANS = ['buildPreviews', 'selfChecks', 'planTab', 'typescriptLsp', 'timings'] as const;
+const BOOLEANS = ['buildPreviews', 'selfChecks', 'typescriptLsp', 'timings'] as const;
 const STRINGS = ['theme', 'keepDirective'] as const;
 const META_FIELDS = ['$comment', 'base'];
 const CONFIG_FIELDS: readonly string[] = [...Object.keys(EMPTY_CONFIG), ...META_FIELDS];

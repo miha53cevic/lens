@@ -23,7 +23,7 @@
 ## Layout
 
 ```
-src/cli-app/   the `lens` command: analysis, git, summary/ask/plan modes, the viewer's server
+src/cli-app/   the `lens` command: analysis, git, summary/ask modes, the viewer's server
 src/ui/        shared by every page: design tokens, primitives, the polling loop, the sandbox
 src/viewer/    the React page the server bundles and serves
 src/desktop/   the Electron app: runs the command and shows its viewer
@@ -113,7 +113,7 @@ With `agent` picked (`null` by default: the user's own agent, through the skills
 - Summary (`summary/agentRun.ts`): the agent gets `summaryPrompt`'s task (/lens-review's, headless) and runs `lens summary prepare` / `submit` itself, so progress, validation and storage are unchanged. A `lens` shim first on its PATH (`lensShim`) makes that this lens. 15 min at most.
 - Ask (`ask/routes.ts`): each question's text (`questionText`, `headless: true`) goes on stdin, its final message is the answer. A failure, or a Stop ("Stopped."), is the answer, so the rail says it.
 - **Processes are `run.ts`'s, once**: each run is its own process group (Windows: its tree), killed whole by a Stop (`POST /api/agent/runs/:id/stop`, the Running dialog), its timeout, or `stopAll()`, which runs on SIGINT/SIGTERM/SIGHUP and `exit`. The app starts lens with `--stop-with-stdin` (it stops when the app is gone) and SIGKILLs one that doesn't exit. Only a SIGKILL of lens leaves a run going, until it finishes.
-- `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); with `--integrations` it lists it beside git and Lavish for the App page's Integrations, and the strip's dot lights when it's missing or logged out.
+- `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); with `--integrations` it lists it beside git (and the PR CLI) for the App page's Integrations, and the strip's dot lights when it's missing or logged out.
 - Tests run a fake (`LENS_CLAUDE`, `test/fixtures/fakeClaude.ts`), never the real one.
 
 ## Pull request CLIs (`src/cli-app/prcli/`)
@@ -123,14 +123,6 @@ With `prCli` picked (`null` by default: git alone), lens asks that CLI about a p
 - **Only `prcli/` knows any CLI**, as `agents/` does for runners (`test/layers.test.ts`). A second CLI (glab) is a file there and an entry in `PR_CLI_IDS` and `CLIS`.
 - Read commands only, always with `--repo owner/repo`, under a timeout. A CLI that can't answer is `null`: lens then does exactly what it does without one, and a review never fails because of it.
 - Tests run a fake (`LENS_GH`, `test/fixtures/fakeGh.ts`), never the real one.
-
-## Plan mode (`src/cli-app/plan/`)
-
-The Plan tab shows the user's Lavish plans; lens writes none.
-
-- Behind `planTab` (off by default; the reader's switch overrides the config). Off, nothing of the tab shows.
-- lens reads only Lavish's state file and `/health`, and runs only `lavish-axi <plan> --no-open` (`--reopen` only on the reader's click). These are Lavish's internals: read little, and fail to "not known", never to a wrong claim.
-- `proxy.ts` frames Lavish from a second loopback port (`planPort` in `.lens/server.json`), forwarding only `admit`ted sessions' own paths, with a `frame-ancestors` naming only this viewer. Keep all of that.
 
 ## Desktop app (`src/desktop/`)
 

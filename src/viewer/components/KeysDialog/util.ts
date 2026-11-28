@@ -20,23 +20,20 @@ function matches(row: KeyHelp, group: KeyGroup, query: string): boolean {
 }
 
 /**
- * What the ? help shows: the groups this review has (Summary with a summary, Plan with its tab on),
- * the reader's view first, cut down to what the filter matches.
+ * What the ? help shows: the groups this review has (Summary with a summary), the reader's view first, cut down to what the filter matches.
  */
 export function keysShown(
   all: KeyGroup[],
-  { view, hasSummary, planTab, query }: { view: View; hasSummary: boolean; planTab: boolean; query: string },
+  { view, hasSummary, query }: { view: View; hasSummary: boolean; query: string },
 ): KeysShown {
-  const present = all.filter(
-    (group) => (group.scope !== 'summary' || hasSummary) && (group.scope !== 'plan' || planTab),
-  );
+  const present = all.filter((group) => group.scope !== 'summary' || hasSummary);
   const here = present.find((group) => group.scope === view)?.id ?? null;
   const ordered = [...present.filter((group) => group.id === here), ...present.filter((group) => group.id !== here)];
   const wanted = query.trim();
   const groups = ordered
     .map((group) => ({
       ...group,
-      keys: group.keys.filter((row) => (planTab || !row.plan) && matches(row, group, wanted)),
+      keys: group.keys.filter((row) => matches(row, group, wanted)),
     }))
     .filter((group) => group.keys.length > 0);
   return { groups, here };

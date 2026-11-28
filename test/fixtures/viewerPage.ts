@@ -18,7 +18,6 @@ import type {
   LspDefinitionResponse,
   LspHoverResponse,
   LspStatus,
-  PlansResponse,
   ViewSettings,
 } from '../../src/cli-app/api/contract.ts';
 import { themeSwatch } from '../../src/cli-app/render/highlight.ts';
@@ -42,35 +41,12 @@ export interface Page {
   clearInfo: ClearInfoResponse;
   /** The notes the server keeps: what /api/notes changes and answers */
   notes: ReaderNote[];
-  /** What GET /api/plans answers (its stamp is what /api/stamp?plans says) */
-  plans: PlansResponse;
   /** What TypeScript's routes answer */
   lsp: { hover: LspHoverResponse; definition: LspDefinitionResponse; status: LspStatus | null };
   /** lens's own agent run of the summary, as /api/stamp says it (null: no agent picked); POST /api/agent/summary starts it */
   agentRun: AgentSummaryRun | null;
   /** The agent's runs going, as /api/stamp lists them; a stop takes one off */
   agentRuns: AgentRunInfo[];
-}
-
-/** Lavish set up, and the plans the Plan tab lists: one an agent polls, one nobody does, one the reader ended */
-export function lavishPlans(patch: Partial<PlansResponse> = {}): PlansResponse {
-  const session = { status: 'open' as const, endedByUser: false, revision: 2, pending: 0, listening: false };
-  return {
-    setup: { skill: '~/.claude/skills/lavish', node: '24.11.1', nodeNeeded: 22, cli: 'npx' },
-    plans: [
-      { file: '.lavish/plan-tab.html', title: 'Plan tab', modified: 3, session: { ...session, listening: true } },
-      { file: '.lavish/cache.html', title: null, modified: 2, session: { ...session, pending: 2 } },
-      {
-        file: '.lavish/old.html',
-        title: 'An old plan',
-        modified: 1,
-        session: { ...session, status: 'ended', endedByUser: true },
-      },
-      { file: '.lavish/sketch/index.html', title: 'A sketch', modified: 0, session: null },
-    ],
-    stamp: 's1',
-    ...patch,
-  };
 }
 
 /** The payload, with these of the review's marks kept (.lens/marks/<review>.json) */
@@ -118,7 +94,6 @@ export async function open(view: ViewSettings = {}, hash = '', cookie = '', data
       ],
     },
     notes: [],
-    plans: lavishPlans(),
     lsp: {
       hover: { hover: null, tokens: null, unavailable: null },
       definition: { places: [], unavailable: null },
@@ -162,7 +137,6 @@ export async function open(view: ViewSettings = {}, hash = '', cookie = '', data
           summary: payload.summary!.stamp,
           key: payload.summary!.key,
           change: payload.changeStamp,
-          plans: url.searchParams.has('plans') ? page.plans.stamp : null,
           lsp: page.lsp.status,
           agentRun: page.agentRun,
           agentRuns: page.agentRuns,
@@ -183,20 +157,6 @@ export async function open(view: ViewSettings = {}, hash = '', cookie = '', data
         return reply(page.lsp.hover);
       case 'POST /api/lsp/definition':
         return reply(page.lsp.definition);
-      case 'GET /api/plans':
-        return reply(page.plans);
-      case 'POST /api/plans/end': {
-        // Lavish ends it as an agent would: the list says ended, by no one in particular
-        const plans = page.plans.plans.map((plan) =>
-          plan.file === body.file && plan.session
-            ? { ...plan, session: { ...plan.session, status: 'ended' as const, endedByUser: false, listening: false } }
-            : plan,
-        );
-        page.plans = { ...page.plans, plans, stamp: page.plans.stamp + '+' };
-        return reply({ ok: true });
-      }
-      case 'POST /api/plans/open':
-        return reply({ url: 'http://127.0.0.1:49999/session/' + encodeURIComponent(body.file) });
       case 'GET /api/summary':
         return reply(payload.summary);
       case 'GET /api/refresh':

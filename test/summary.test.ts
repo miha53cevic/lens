@@ -1809,9 +1809,9 @@ test("Settings' reveal: the file made when nothing was set yet, and shown in Fin
     revealSettings(); // LENS_NO_REVEAL (the preload's): no file manager opens
     assert.equal(readFileSync(settingsPath(), 'utf8'), '{}\n', 'made, empty, to have something to show');
     assert.deepEqual(readSettings(), {});
-    writeSettings({ planTab: false });
+    writeSettings({ timings: false });
     revealSettings();
-    assert.deepEqual(readSettings(), { planTab: false }, 'one already there is left as it is');
+    assert.deepEqual(readSettings(), { timings: false }, 'one already there is left as it is');
     assert.deepEqual(revealCommand('/u/.lens/settings.json', 'darwin'), ['open', ['-R', '/u/.lens/settings.json']]);
     assert.deepEqual(revealCommand('C:\\u\\.lens\\settings.json', 'win32'), [
       'explorer.exe',

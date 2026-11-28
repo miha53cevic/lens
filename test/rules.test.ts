@@ -145,7 +145,7 @@ test('every shortcut key is in the ? help, and a Summary key is in a group that 
         group.keys.flatMap((row) => row.keys),
       ),
     );
-  const anywhere = helped(['global', 'code', 'summary', 'plan']);
+  const anywhere = helped(['global', 'code', 'summary']);
   assert.deepEqual(
     shortcutKeys.filter((key) => !anywhere.has(key)),
     [],
