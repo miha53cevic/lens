@@ -54,6 +54,7 @@ export const LAUNCHER_ARGS: Parsers<LauncherApi> = {
   forgetRecent: text,
   setBase: text,
   setCommitCount: ([value]) => (COMMIT_COUNTS.includes(value as CommitCount) ? [value as CommitCount] : null),
+  loadPrs: none,
   refresh: none,
   open: ([value]) => {
     const choice = parseChoice(value);

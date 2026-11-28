@@ -8,6 +8,7 @@ import { askWatcher } from '../ask/rail.ts';
 import { api, noteDone, tracked } from './status.ts';
 import { cssPx } from '../../ui/zoom.ts';
 import type { AgentId } from '../../cli-app/agents/types.ts';
+import type { PrCliId } from '../../cli-app/prcli/types.ts';
 
 /** How tall a preview's frame may grow to fit its screen */
 const FRAME_MIN = 120;
@@ -62,6 +63,15 @@ export function setAgent(agent: AgentId | null): Promise<boolean> {
     void check(stampWatcher.id);
     void check(askWatcher.id);
     noteDone('Agent saved');
+  });
+}
+
+/** The pick: the CLI lens asks about pull requests (prcli/), or git alone. A refresh uses it. */
+export function setPrCli(prCli: PrCliId | null): Promise<boolean> {
+  return tracked({ id: 'pr-cli', label: 'Saving Pull requests…', failed: "Couldn't save Pull requests" }, async () => {
+    await api('POST /api/settings', { body: { prCli } });
+    update((state) => ({ data: { ...state.data, prCli } }));
+    noteDone('Pull requests saved');
   });
 }
 

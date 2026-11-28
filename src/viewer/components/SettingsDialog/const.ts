@@ -13,7 +13,7 @@ export const VIEW_PAGES: { id: Exclude<SettingsPage, 'config'>; label: string }[
   { id: 'general', label: 'General' },
   { id: 'code', label: 'Code' },
   { id: 'summary', label: 'Summary' },
-  { id: 'flags', label: 'Feature flags' },
+  { id: 'experimental', label: 'Experimental' },
   { id: 'debug', label: 'Debug' },
 ];
 

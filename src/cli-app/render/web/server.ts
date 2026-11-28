@@ -8,6 +8,7 @@ import type { SummaryView } from '../../summary/view.ts';
 import { removeServerInfo, writeServerInfo } from '../../ask/discovery.ts';
 import { createAskRoutes } from '../../ask/routes.ts';
 import { agentRunner, agentRuns, allRunners, isAgentId, stopAll, stopRun, type AgentId } from '../../agents/index.ts';
+import { allPrClis, isPrCliId, type PrCliId } from '../../prcli/index.ts';
 import { createSummaryRunner } from '../../summary/agentRun.ts';
 import { reviewWorktree } from '../../summary/store.ts';
 import { createNoteRoutes } from '../../notes/routes.ts';
@@ -97,10 +98,14 @@ export interface ViewerInput {
   timings: boolean;
   /** The agent lens runs itself for the summary and Ask (agents/), the same way; null: the user's own, through the skills */
   agent: AgentId | null;
+  /** The CLI lens asks about pull requests (prcli/), the same way; null: git alone */
+  prCli: PrCliId | null;
   /** PR mode: "owner/repo#N — title", shown in the viewer header */
   label: string | null;
   /** PR mode: the default branch it was diffed against, when GitHub no longer says the PR's base */
   guessedBase: string | null;
+  /** PR mode: the PR's title, when the picked CLI (prcli/) said it; null with git alone */
+  prTitle: string | null;
   /** Diff/PR mode: data for the Summary tab */
   summary: SummaryView | null;
   /** The summary as stored now: the same object until a submit changes summary.json */
@@ -142,6 +147,8 @@ export type ViewerPayload = Omit<ViewerInput, 'root' | 'cwd' | 'files' | 'latest
   canRefresh: boolean;
   /** The runners the Settings menu offers, by the names it shows */
   agents: { id: AgentId; name: string }[];
+  /** The pull request CLIs the Settings menu offers, by the names it shows */
+  prClis: { id: PrCliId; name: string }[];
   /** Which analysis the files are from: tokens fetched later are applied only when theirs is the same */
   analysis: string;
   /** The reader's notes on the review's files (.lens/notes/<review>.json) */
@@ -302,6 +309,7 @@ export function viewerPayload(
     marks: opts.marks ?? { files: [], units: [], concerns: {} },
     view: opts.view ?? {},
     agents: allRunners().map(({ id, name }) => ({ id, name })),
+    prClis: allPrClis().map(({ id, name }) => ({ id, name })),
     settingsFile: settingsPath(),
   };
 }
@@ -602,7 +610,7 @@ export async function serveViewer(
     })
     .json('POST /api/agent/summary', noBody, () => {
       const runner = agentRunner(current.agent);
-      if (!runner) throw new HttpError(404, 'no agent is picked: Settings → Feature flags');
+      if (!runner) throw new HttpError(404, 'no agent is picked: Settings → Experimental');
       syncSummary();
       const summary = current.summary;
       if (!summary) throw new HttpError(400, 'only a diff or a PR has a summary');
@@ -707,7 +715,7 @@ export async function serveViewer(
 }
 
 function parseSettings(raw: unknown): SettingsRequest | { error: string } {
-  const { buildPreviews, selfChecks, planTab, typescriptLsp, timings, agent } = (
+  const { buildPreviews, selfChecks, planTab, typescriptLsp, timings, agent, prCli } = (
     raw && typeof raw === 'object' ? raw : {}
   ) as Record<string, unknown>;
   const given = {
@@ -717,12 +725,17 @@ function parseSettings(raw: unknown): SettingsRequest | { error: string } {
     ...(typescriptLsp !== undefined && { typescriptLsp }),
     ...(timings !== undefined && { timings }),
   };
-  if (Object.keys(given).length === 0 && agent === undefined)
-    return { error: 'name buildPreviews, selfChecks, planTab, typescriptLsp, timings or agent' };
+  if (Object.keys(given).length === 0 && agent === undefined && prCli === undefined)
+    return { error: 'name buildPreviews, selfChecks, planTab, typescriptLsp, timings, agent or prCli' };
   if (Object.values(given).some((on) => typeof on !== 'boolean')) return { error: 'a switch must be true or false' };
-  if (agent === undefined) return given as SettingsRequest;
-  if (agent !== null && !isAgentId(agent)) return { error: "agent must be null or a runner's id" };
-  return { ...given, agent } as SettingsRequest;
+  if (agent !== undefined && agent !== null && !isAgentId(agent))
+    return { error: "agent must be null or a runner's id" };
+  if (prCli !== undefined && prCli !== null && !isPrCliId(prCli)) return { error: "prCli must be null or a CLI's id" };
+  return {
+    ...given,
+    ...(agent !== undefined && { agent }),
+    ...(prCli !== undefined && { prCli }),
+  } as SettingsRequest;
 }
 
 function parseView(raw: unknown): ViewSettings | { error: string } {

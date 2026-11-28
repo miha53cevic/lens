@@ -116,6 +116,14 @@ With `agent` picked (`null` by default: the user's own agent, through the skills
 - `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); with `--integrations` it lists it beside git and Lavish for the App page's Integrations, and the strip's dot lights when it's missing or logged out.
 - Tests run a fake (`LENS_CLAUDE`, `test/fixtures/fakeClaude.ts`), never the real one.
 
+## Pull request CLIs (`src/cli-app/prcli/`)
+
+With `prCli` picked (`null` by default: git alone), lens asks that CLI about a pull request. The code still comes from git (`pr.ts`); a CLI only adds the PR's own base, its title, and the open PRs for the app's picker (`lens info --prs`, asked once when the PR panel opens, never in the poll).
+
+- **Only `prcli/` knows any CLI**, as `agents/` does for runners (`test/layers.test.ts`). A second CLI (glab) is a file there and an entry in `PR_CLI_IDS` and `CLIS`.
+- Read commands only, always with `--repo owner/repo`, under a timeout. A CLI that can't answer is `null`: lens then does exactly what it does without one, and a review never fails because of it.
+- Tests run a fake (`LENS_GH`, `test/fixtures/fakeGh.ts`), never the real one.
+
 ## Plan mode (`src/cli-app/plan/`)
 
 The Plan tab shows the user's Lavish plans; lens writes none.

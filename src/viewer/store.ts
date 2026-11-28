@@ -74,7 +74,7 @@ export interface StatusNotice {
 }
 
 /** A page of the Settings dialog: the view settings' sections, then the config in effect */
-export type SettingsPage = 'general' | 'code' | 'summary' | 'flags' | 'debug' | 'config';
+export type SettingsPage = 'general' | 'code' | 'summary' | 'experimental' | 'debug' | 'config';
 
 export interface LensState {
   data: ViewerPayload;

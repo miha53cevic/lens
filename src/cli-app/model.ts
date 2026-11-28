@@ -4,6 +4,7 @@
  * .lens.json may introduce their own names, so regions carry plain strings.
  */
 import type { AgentId } from './agents/types.ts';
+import type { PrCliId } from './prcli/types.ts';
 
 export type FoldCategory = string;
 
@@ -106,4 +107,6 @@ export interface LensConfig {
   timings: boolean;
   /** The agent lens runs itself to write the summary and answer Ask questions (agents/); null: the user's own, through the skills */
   agent: AgentId | null;
+  /** The CLI lens asks about a pull request's base, title and the open ones (prcli/); null: git alone */
+  prCli: PrCliId | null;
 }

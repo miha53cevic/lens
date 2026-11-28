@@ -103,6 +103,8 @@ export interface InfoQuery {
   theme?: string;
   /** --integrations: git, the agent and Lavish, and whether each is ready */
   integrations?: boolean;
+  /** --prs: the open pull requests, from the PR CLI */
+  prs?: boolean;
 }
 
 /** `lens info --json` for a folder: everything the app knows about a repository comes from here. */
@@ -113,5 +115,6 @@ export async function lensInfo(cli: LensCli, cwd: string, query: InfoQuery = {})
   if (query.commits) args.push('--commits', String(query.commits));
   if (query.theme) args.push('--theme', query.theme);
   if (query.integrations) args.push('--integrations');
+  if (query.prs) args.push('--prs');
   return JSON.parse(await runLens(cli, args, cwd)) as LensInfo;
 }

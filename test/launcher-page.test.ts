@@ -91,6 +91,7 @@ const START: LauncherState = {
   ],
   repo: null,
   commitCount: 20,
+  prs: null,
   repoPath: null,
   worktreePaths: {},
   current: null,
@@ -526,10 +527,37 @@ pageTest('the picker: a pull request by number, on the remote it names', 'launch
   await type($('#picker-pr'), '482');
   assert.equal(text('[data-part="copy-cmd-text"]'), 'lens pr 482');
   await click($('#open-review'));
-  assert.deepEqual(page.calls, [['open', { kind: 'pr', ref: '482' }]]);
+  assert.deepEqual(
+    page.calls,
+    [['loadPrs'], ['open', { kind: 'pr', ref: '482' }]],
+    'the panel asked for open PRs once',
+  );
 
   await page.push({ ...PICKER, repo: { ...REPO, github: null } });
   assert.match(text('[data-part="pr-panel"] [data-part="hint"]'), /^No remote here points at GitHub/);
+});
+
+pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'launcher', PICKER, async (page) => {
+  const prs = [
+    { number: 482, title: 'Fix the checkout total', author: 'ana', draft: false, updatedAt: '' },
+    { number: 471, title: 'New onboarding', author: 'cy', draft: true, updatedAt: '' },
+  ];
+  await click($('#picker-mode [data-value="pr"]'));
+  await page.push({ ...PICKER, prs });
+  assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0, 'the list instead of the hint');
+  const rows = () => $$('[data-part="open-prs"] [data-part="list-row"]');
+  assert.deepEqual(
+    rows().map((row) => row.textContent),
+    ['A#482Fix the checkout totalana', 'C#471New onboardingDraftcy'],
+  );
+  await click(rows()[1]);
+  assert.equal(text('[data-part="copy-cmd-text"]'), 'lens pr 471');
+  assert.ok(rows()[1].hasAttribute('data-selected'));
+  await click($('#open-review'));
+  assert.deepEqual(page.calls.at(-1), ['open', { kind: 'pr', ref: '471' }]);
+
+  await page.push({ ...PICKER, prs: [] });
+  assert.match(text('[data-part="pr-panel"] [data-part="hint"]'), /^On origin/, 'none open: the hint again');
 });
 
 pageTest(

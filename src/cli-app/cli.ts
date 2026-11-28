@@ -25,7 +25,8 @@ usage:
   lens config [--json]        the config in effect, where each value comes from, and its problems
   lens info [--json]          what could be reviewed here: the repository, its branches and
                               changes (--base <ref> to compare against, --themes for the themes' colors,
-                              --integrations for git, the agent and Lavish, and whether each is ready)
+                              --integrations for git, the agent, the PR CLI and Lavish, and whether each
+                              is ready, --prs for the open pull requests from the PR CLI)
 
 summary mode (written by your own coding agent — see skills/lens-review):
   lens summary prepare [diff-args | pr <url|N>]

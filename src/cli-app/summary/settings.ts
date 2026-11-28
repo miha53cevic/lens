@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { LensConfig } from '../model.ts';
 import { isAgentId, type AgentId } from '../agents/types.ts';
+import { isPrCliId, type PrCliId } from '../prcli/types.ts';
 import type { ViewSettings } from '../api/contract.ts';
 import { writeAtomic } from './store.ts';
 
@@ -20,6 +21,8 @@ export interface LocalSettings {
   timings?: boolean;
   /** The reader's pick, over the config's: null picks their own agent even where the config names one */
   agent?: AgentId | null;
+  /** The reader's pick, over the config's: null is git alone even where the config names a CLI */
+  prCli?: PrCliId | null;
   view?: ViewSettings;
 }
 
@@ -117,6 +120,7 @@ export function readSettings(): LocalSettings {
       ...(typeof raw?.typescriptLsp === 'boolean' ? { typescriptLsp: raw.typescriptLsp } : {}),
       ...(typeof raw?.timings === 'boolean' ? { timings: raw.timings } : {}),
       ...(raw?.agent === null || isAgentId(raw?.agent) ? { agent: raw.agent } : {}),
+      ...(raw?.prCli === null || isPrCliId(raw?.prCli) ? { prCli: raw.prCli } : {}),
       // a hand-edited value that doesn't check is skipped, as the config's are
       ...(raw?.view ? { view: checkView(raw.view).view } : {}),
     };
@@ -168,6 +172,12 @@ export function timingsOn(config: LensConfig): boolean {
 export function agentOn(config: LensConfig): AgentId | null {
   const settings = readSettings();
   return 'agent' in settings ? (settings.agent ?? null) : config.agent;
+}
+
+/** The pull request CLI lens asks (prcli/): the reader's pick, else the config's; null: git alone */
+export function prCliOn(config: LensConfig): PrCliId | null {
+  const settings = readSettings();
+  return 'prCli' in settings ? (settings.prCli ?? null) : config.prCli;
 }
 
 /** How the reader left the viewer; nothing for what they never set. */

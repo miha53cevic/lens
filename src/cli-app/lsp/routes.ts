@@ -49,7 +49,7 @@ export function createLspRoutes(current: () => ViewerInput, themeOf: (url: URL) 
   /** The file to ask about, with TypeScript's service, or why it can't be asked */
   const ask = (place: CodePlace): { file: ViewerFile; ts: TsService } | string => {
     const input = current();
-    if (!input.typescriptLsp) return 'TypeScript is off: Settings → Feature flags';
+    if (!input.typescriptLsp) return 'TypeScript is off: Settings → Experimental';
     const file = input.files.find((shown) => shown.file === place.file);
     if (!file || !file.language) return 'not a TypeScript or JavaScript file of this review';
     let onDisk: string | null;

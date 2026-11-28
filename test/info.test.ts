@@ -374,6 +374,7 @@ test('lens info: the picked agent and whether it can run; nothing checked while 
       assert.equal(listed[0].state, 'ready');
       assert.deepEqual(listed[1], {
         id: 'claude',
+        kind: 'agent',
         name: 'Claude Code',
         required: false,
         state: 'logged-out',

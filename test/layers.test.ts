@@ -80,3 +80,26 @@ test("only src/cli-app/agents/ knows a runner: no import of a runner's file, and
   }
   assert.deepEqual(found, []);
 });
+
+// Pull request CLIs (src/cli-app/prcli/): the same rule as the agents', for the same reason. A
+// CLI's id is a short word ("gh"), so it counts as named only as a word of its own.
+const PR_CLIS = join(SRC, 'cli-app', 'prcli');
+const SHARED_PR_CLI_FILES = ['index.ts', 'types.ts'];
+
+test("only src/cli-app/prcli/ knows a pull request CLI: no import of one's file, and no name of one, outside it", () => {
+  const cliFiles = readdirSync(PR_CLIS).filter((name) => !SHARED_PR_CLI_FILES.includes(name));
+  const cliIds = cliFiles.map((name) => name.replace(/\.ts$/, ''));
+  const found: string[] = [];
+  for (const file of sources(SRC)) {
+    if (file.startsWith(PR_CLIS)) continue;
+    const where = relPath(SRC, file);
+    const source = readFileSync(file, 'utf8');
+    for (const [, specifier] of source.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const target = resolve(dirname(file), specifier);
+      if (dirname(target) === PR_CLIS && cliFiles.includes(target.slice(PR_CLIS.length + 1)))
+        found.push(`${where} imports ${specifier}`);
+    }
+    for (const id of cliIds) if (new RegExp(`\\b${id}\\b`).test(source)) found.push(`${where} names ${id}`);
+  }
+  assert.deepEqual(found, []);
+});

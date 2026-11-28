@@ -51,7 +51,7 @@ your agent for the summary:
 /lens-review
 ```
 
-Or pick an **Agent** (Settings → Feature flags): lens runs it itself (today Claude Code, `claude -p`) to write
+Or pick an **Agent** (Settings → Experimental): lens runs it itself (today Claude Code, `claude -p`) to write
 the summary and answer your questions. The App page's **Integrations** show whether it's installed and logged in (and git, and Lavish while the Plan tab is on); **Agent running**
 in the status bar lists its runs, each with a Stop.
 
@@ -67,7 +67,7 @@ Press `?` in lens for every key.
 | `lens diff` | your uncommitted changes (`--staged`, or any `git diff` arguments) |
 | `lens pr 123` | a GitHub PR (no API token needed) |
 | `lens <path>` | files or folders, folded |
-| `lens info` | what could be reviewed here: the branch, its changes, the PR remote (`--integrations`: whether git, the agent and Lavish are ready) |
+| `lens info` | what could be reviewed here: the branch, its changes, the PR remote (`--integrations`: whether git, the agent, the PR CLI and Lavish are ready; `--prs`: the open PRs, from the PR CLI) |
 | `lens config` | the config in effect, and where each value comes from |
 | `lens clear` | what lens has saved, and clearing it |
 | `lens timings` | how long lens's steps took (send `~/.lens/timings.jsonl` when it's slow) |
@@ -103,6 +103,7 @@ Add a `.lens.json` to your repository; it merges over [lens's defaults](lens.def
 | `planTab` | show the Plan tab (default `false`) |
 | `typescriptLsp` | TypeScript hover and go-to-definition, by the TypeScript 7 lens ships with (default `false`) |
 | `timings` | record how long lens's steps take (default `true`) |
+| `prCli` | the CLI lens asks about a pull request (its base, its title, the open ones for the app's picker): `"gh"` (GitHub CLI, installed and logged in), or `null` for git alone (default `null`) |
 | `agent` | the agent lens runs itself for the summary and Ask: `"claude"` (Claude Code, installed and logged in), or `null` for your own through the skills (default `null`) |
 
 The last six are also switches in Settings, which win over the file. Folding works on

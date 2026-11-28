@@ -19,10 +19,13 @@ import { MoreMenu } from './MoreMenu.tsx';
 import { TopBar, TopBarDivider } from '../../../ui/TopBar.tsx';
 import { tipAttrs } from '../../../ui/Tip.tsx';
 
+const prLabel = (label: string, title: string | null) => (title ? `${label} · ${title}` : label);
+
 export function Header() {
   const header = useLens((state) => ({
     navToggleShown: state.view !== 'code' || treeModel(state).hasTree,
     label: state.data.label,
+    prTitle: state.data.prTitle,
     askOpen: askShown(state),
     askOff: state.view === 'plan',
     canRefresh: state.data.canRefresh,
@@ -40,14 +43,15 @@ export function Header() {
         <PanelLeft size={16} />
       </IconButton>
       <Brand />
-      {/* PR mode: "owner/repo#N — title" */}
+      {/* PR mode: "owner/repo#N", and " · its title" when the picked CLI said it */}
       {header.label && (
         <span
           className='max-w-[calc(var(--screen-w)*0.34)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-muted'
           id='pr-label'
-          {...tipAttrs(header.label, { cut: true })}
+          {...tipAttrs(prLabel(header.label, header.prTitle), { cut: true })}
         >
           {header.label}
+          {header.prTitle && <span data-part='pr-title'>{' · ' + header.prTitle}</span>}
         </span>
       )}
       <span className='flex-1' />

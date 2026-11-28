@@ -43,6 +43,7 @@
   "typescriptLsp": false,
   "timings": true,
   "agent": null,
+  "prCli": null,
 
   "exclude": ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "*.min.js", "*.min.css", "*.map"]
 }

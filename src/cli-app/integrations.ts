@@ -1,13 +1,16 @@
 // The outside tools lens works with, as the app's App page lists them: git always, the picked
-// agent, and Lavish while the Plan tab is on. One lens doesn't use isn't listed, so the app has
+// agent, the picked pull request CLI, and Lavish while the Plan tab is on. One lens doesn't use isn't listed, so the app has
 // nothing to filter. Each one's words are here, so the app knows no integration by name.
 
 import type { AgentInfo } from './info.ts';
-import type { AgentId } from './agents/index.ts';
+import type { AgentId, AgentStatus } from './agents/index.ts';
+import type { PrCliId } from './prcli/index.ts';
 import type { LavishSetup } from './api/contract.ts';
 
 export interface IntegrationInfo {
-  id: 'git' | 'lavish' | AgentId;
+  id: 'git' | 'lavish' | AgentId | PrCliId;
+  /** What lens uses it for: the app's icon follows it, so the app names no integration */
+  kind: 'git' | 'agent' | 'plans' | 'prs';
   name: string;
   /** lens can't work without it (git): missing is an error, not a warning */
   required: boolean;
@@ -26,6 +29,7 @@ export interface IntegrationInfo {
 export function gitIntegration(version: string | null): IntegrationInfo {
   return {
     id: 'git',
+    kind: 'git',
     name: 'git',
     required: true,
     state: version ? 'ready' : 'missing',
@@ -38,34 +42,62 @@ export function gitIntegration(version: string | null): IntegrationInfo {
   };
 }
 
-const AGENT_SAYS = {
-  ready: (name: string) => `lens runs ${name} as its agent.`,
-  missing: (name: string) => `Install ${name} to use it as lens's agent.`,
-  'logged-out': () => 'Installed, but not logged in. Log in once in a terminal:',
-  unknown: (name: string) => `lens couldn't tell whether ${name} is logged in.`,
-};
-const AGENT_LABEL = { ready: 'Ready', missing: 'Not installed', 'logged-out': 'Not logged in', unknown: null };
-
-export function agentIntegration(agent: AgentInfo): IntegrationInfo {
-  const state = agent.problem ?? 'ready';
+/** A CLI that is installed and logged in, or not: the agent, a pull request CLI */
+function cliIntegration(
+  kind: 'agent' | 'prs',
+  cli: { id: AgentId | PrCliId; name: string; loginCommand: string | null },
+  status: AgentStatus,
+  readySays: string,
+  missingSays: string,
+): IntegrationInfo {
+  const state = status.problem ?? 'ready';
+  const says = {
+    ready: readySays,
+    missing: missingSays,
+    'logged-out': 'Installed, but not logged in. Log in once in a terminal:',
+    unknown: `lens couldn't tell whether ${cli.name} is logged in.`,
+  };
+  const label = { ready: 'Ready', missing: 'Not installed', 'logged-out': 'Not logged in', unknown: null };
   return {
-    id: agent.id,
-    name: agent.name,
+    id: cli.id,
+    kind,
+    name: cli.name,
     required: false,
     state,
-    says: AGENT_SAYS[state](agent.name),
-    label: AGENT_LABEL[state],
-    found: [agent.path, agent.version].filter(Boolean).join(' · ') || null,
-    loginCommand: state === 'logged-out' ? agent.loginCommand : null,
+    says: says[state],
+    label: label[state],
+    found: [status.path, status.version].filter(Boolean).join(' · ') || null,
+    loginCommand: state === 'logged-out' ? cli.loginCommand : null,
   };
 }
+
+export const agentIntegration = (agent: AgentInfo): IntegrationInfo =>
+  cliIntegration(
+    'agent',
+    agent,
+    agent,
+    `lens runs ${agent.name} as its agent.`,
+    `Install ${agent.name} to use it as lens's agent.`,
+  );
+
+export const prCliIntegration = (
+  cli: { id: PrCliId; name: string; loginCommand: string },
+  status: AgentStatus,
+): IntegrationInfo =>
+  cliIntegration(
+    'prs',
+    cli,
+    status,
+    `lens asks ${cli.name} about pull requests.`,
+    `Install ${cli.name} to use it for pull requests.`,
+  );
 
 const major = (version: string) => Number(version.split('.')[0]);
 
 /** In the order Lavish needs them: node runs its CLI, and the skill is what the agent loads. */
 export function lavishIntegration(setup: LavishSetup): IntegrationInfo {
   const node = setup.node ? 'node ' + setup.node : null;
-  const base = { id: 'lavish' as const, name: 'Lavish', required: false, loginCommand: null };
+  const base = { id: 'lavish' as const, kind: 'plans' as const, name: 'Lavish', required: false, loginCommand: null };
   const missing = (says: string, label: string, found: (string | null)[]): IntegrationInfo => ({
     ...base,
     state: 'missing',

@@ -5,6 +5,7 @@
 // the page's calls, so they aren't here.
 
 import type { AgentId, AgentRunInfo } from '../agents/types.ts';
+import type { PrCliId } from '../prcli/types.ts';
 export type { AgentRunInfo };
 import type { AskQuestion, AskSelection, AskState } from '../ask/session.ts';
 import type { ClearKindInfo, ClearPlan, ClearScope } from '../clear.ts';
@@ -162,6 +163,7 @@ export interface SettingsRequest {
   typescriptLsp?: boolean;
   timings?: boolean;
   agent?: AgentId | null;
+  prCli?: PrCliId | null;
 }
 
 /**

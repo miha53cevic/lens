@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Check, ClipboardList, GitBranch, Sparkles } from 'lucide-react';
+import { Check, ClipboardList, GitBranch, GitPullRequest, Sparkles } from 'lucide-react';
 import type { IntegrationInfo } from '../../../shared/api.ts';
 import { integrationNeedsYou } from '../../../shared/setup.ts';
 import { Button } from '../../../../ui/Button.tsx';
 import { CopyCommand } from '../../../../ui/CopyCommand.tsx';
 import { ROW } from './const.ts';
 
-// every other id is an agent runner's, which only cli-app/agents/ may name
-const ICONS: Record<string, ReactNode> = {
+// by what lens uses it for: the app names no integration
+const ICONS: Record<IntegrationInfo['kind'], ReactNode> = {
   git: <GitBranch size={16} />,
-  lavish: <ClipboardList size={16} />,
+  agent: <Sparkles size={16} />,
+  plans: <ClipboardList size={16} />,
+  prs: <GitPullRequest size={16} />,
 };
 
 /**
@@ -37,7 +39,7 @@ export function IntegrationCard({ integration }: { integration: IntegrationInfo 
       data-state={integration.state}
       data-needed={needed || undefined}
     >
-      {ICONS[integration.id] ?? <Sparkles size={16} />}
+      {ICONS[integration.kind]}
       <span className='grid min-w-0 gap-1'>
         <span className='flex items-center gap-2 leading-[1.4] font-semibold'>
           {ready && !integration.required && <span data-part='ready-dot' className='dot pulse [--dot:var(--add)]' />}

@@ -4,10 +4,11 @@
 
 import type { AgentInfo, RepoInfo, Worktree } from '../../cli-app/info.ts';
 import type { IntegrationInfo } from '../../cli-app/integrations.ts';
+import type { OpenPr } from '../../cli-app/prcli/types.ts';
 import type { ThemeSwatch } from '../../cli-app/render/highlight.ts';
 import type { ReviewChoice } from './choice.ts';
 
-export type { AgentInfo, IntegrationInfo, RepoInfo, ThemeSwatch, Worktree };
+export type { AgentInfo, IntegrationInfo, OpenPr, RepoInfo, ThemeSwatch, Worktree };
 
 export type TabIcon = 'new' | 'folder' | 'setup' | 'sandbox';
 
@@ -106,6 +107,8 @@ export interface LauncherState {
   repo: RepoInfo | null;
   /** How many of its commits the picker lists (`repo.commits` holds at most that many) */
   commitCount: CommitCount;
+  /** Its open pull requests, from the PR CLI (`lens info --prs`), once the PR panel asked; null: not asked, or none to say */
+  prs: OpenPr[] | null;
   /** Its root as shown: the home folder as ~ */
   repoPath: string | null;
   /** Its worktrees' roots as shown, by root */
@@ -170,6 +173,8 @@ export interface LauncherApi {
   setBase(base: string): void;
   /** List this many commits */
   setCommitCount(count: CommitCount): void;
+  /** Ask the PR CLI for the repository's open pull requests (the PR panel, once it shows) */
+  loadPrs(): void;
   /** Read the repository again: the picker asks while it is in sight, so its counts follow a `git add` done elsewhere */
   refresh(): void;
   open(choice: ReviewChoice): void;

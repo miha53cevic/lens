@@ -8,6 +8,7 @@ import {
   COMMIT_COUNTS,
   type CommitCount,
   type LauncherState,
+  type OpenPr,
   type LauncherStatus,
   type RepoInfo,
   type StripTab,
@@ -39,7 +40,7 @@ export interface TabHost {
 /** What a tab's launcher page shows of the tab itself; the window adds what all tabs share. */
 export type TabState = Pick<
   LauncherState,
-  'screen' | 'canGoBack' | 'repo' | 'commitCount' | 'current' | 'running' | 'reopening' | 'opening' | 'status'
+  'screen' | 'canGoBack' | 'repo' | 'commitCount' | 'prs' | 'current' | 'running' | 'reopening' | 'opening' | 'status'
 >;
 
 interface Review {
@@ -64,6 +65,8 @@ export class Tab {
   repo: RepoInfo | null = null;
   /** How many commits the picker lists: every read of the repository asks for that many */
   commitCount: CommitCount = COMMIT_COUNTS[0];
+  /** The open pull requests the PR CLI listed, and for which repository: another one's are never shown */
+  private prs: { root: string; list: OpenPr[] | null } | null = null;
   status: LauncherStatus = IDLE;
   running: { port: number } | null = null;
   /** Which of its two pages the tab shows: the launcher, or the review's viewer */
@@ -110,6 +113,7 @@ export class Tab {
       canGoBack: this.screen === 'picker', // to the review when there is one, else to Start
       repo: this.repo,
       commitCount: this.commitCount,
+      prs: this.prs && this.prs.root === this.repo?.root ? this.prs.list : null,
       current: this.review_?.choice ?? this.restored,
       running: this.review_ ? null : this.running,
       reopening: this.comingBack(),
@@ -268,6 +272,19 @@ export class Tab {
   setCommitCount(count: CommitCount): Promise<void> {
     this.commitCount = count;
     return this.refresh();
+  }
+
+  /**
+   * The open pull requests, from the PR CLI: once the PR panel shows, never in the poll (a network
+   * call). One that fails leaves the panel as it is without a CLI.
+   */
+  async loadPrs(): Promise<void> {
+    const root = this.repo?.root;
+    if (!root) return;
+    const info = await lensInfo(this.cli, root, { prs: true }).catch(() => null);
+    if (this.repo?.root !== root) return;
+    this.prs = { root, list: info?.prs ?? null };
+    this.host.changed(this);
   }
 
   /** Reads the repository again: the counts, the branch, and "this branch vs" against `base`. */

@@ -2,9 +2,16 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { basename } from 'node:path';
 import { loadConfig } from './config.ts';
-import { agentOn, planTabOn } from './summary/settings.ts';
+import { agentOn, planTabOn, prCliOn } from './summary/settings.ts';
 import { agentRunner, type AgentId, type AgentStatus } from './agents/index.ts';
-import { agentIntegration, gitIntegration, lavishIntegration, type IntegrationInfo } from './integrations.ts';
+import {
+  agentIntegration,
+  gitIntegration,
+  lavishIntegration,
+  prCliIntegration,
+  type IntegrationInfo,
+} from './integrations.ts';
+import { prCli, type OpenPr } from './prcli/index.ts';
 import { lavishSetup } from './plan/lavish.ts';
 import { parseWorktrees, untrackedCommand, type Worktree } from './git.ts';
 import { toPosix } from './paths.ts';
@@ -117,6 +124,11 @@ export interface LensInfo {
   agent: AgentInfo | null;
   /** With --integrations: git, and each outside tool lens uses here (integrations.ts) */
   integrations?: IntegrationInfo[];
+  /**
+   * With --prs: the repository's open pull requests, from the picked CLI (prcli/). Null: no CLI is
+   * picked, there's no GitHub remote, or the CLI couldn't say; the picker then asks for a number.
+   */
+  prs?: OpenPr[] | null;
 }
 
 export interface AgentInfo extends AgentStatus {
@@ -135,6 +147,8 @@ export interface InfoOptions {
   theme?: string;
   /** --integrations: list the outside tools lens uses here and whether each is ready */
   integrations?: boolean;
+  /** --prs: the open pull requests, from the picked CLI */
+  prs?: boolean;
 }
 
 const execFileAsync = promisify(execFile);
@@ -286,9 +300,11 @@ export async function lensInfo(cwd: string, options: InfoOptions = {}): Promise<
     throw new Error(`unknown theme "${theme}" — pick a Shiki theme name (https://shiki.style/themes)`);
   }
   const runner = agentRunner(agentOn(config));
-  const [repo, status] = await Promise.all([
+  const cli = prCli(prCliOn(config));
+  const [repo, status, cliStatus] = await Promise.all([
     git === null ? null : repoInfo(cwd, options.base, options.commits ?? COMMITS_SHOWN),
     runner?.status() ?? null,
+    options.integrations ? (cli?.status() ?? null) : null,
   ]);
   const info: LensInfo = {
     version: manifest.version,
@@ -300,7 +316,12 @@ export async function lensInfo(cwd: string, options: InfoOptions = {}): Promise<
   if (options.integrations) {
     info.integrations = [gitIntegration(git)];
     if (info.agent) info.integrations.push(agentIntegration(info.agent));
+    if (cli && cliStatus) info.integrations.push(prCliIntegration(cli, cliStatus));
     if (planTabOn(config)) info.integrations.push(lavishIntegration(lavishSetup(cwd)));
+  }
+  if (options.prs) {
+    const github = repo?.github;
+    info.prs = cli && github ? await cli.openPrs(github.owner, github.repo, cwd).catch(() => null) : null;
   }
   if (options.themes) {
     // the config's theme may be any Shiki theme, not one of the menu's
@@ -339,10 +360,15 @@ function describe(info: LensInfo): string {
     );
   }
   if (repo.github) lines.push(`github      ${repo.github.remote} → ${repo.github.owner}/${repo.github.repo}`);
+  for (const [index, pr] of (info.prs ?? []).entries()) {
+    lines.push(
+      `${index === 0 ? 'open prs' : '        '}    #${pr.number} ${pr.title} · ${pr.author}${pr.draft ? ' (draft)' : ''}`,
+    );
+  }
   return lines.join('\n');
 }
 
-/** `lens info [--json] [--themes] [--integrations] [--base <ref>] [--commits <n>] [--theme <name>]` */
+/** `lens info [--json] [--themes] [--integrations] [--prs] [--base <ref>] [--commits <n>] [--theme <name>]` */
 export async function runInfo(args: string[], cwd: string, json: boolean, theme: string | null): Promise<void> {
   const options: InfoOptions = theme === null ? {} : { theme };
   const rest = [...args];
@@ -350,6 +376,7 @@ export async function runInfo(args: string[], cwd: string, json: boolean, theme:
     const arg = rest.shift()!;
     if (arg === '--themes') options.themes = true;
     else if (arg === '--integrations') options.integrations = true;
+    else if (arg === '--prs') options.prs = true;
     else if (arg === '--base') {
       const base = rest.shift();
       if (!base) throw new Error('--base needs a branch or commit');

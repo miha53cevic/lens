@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { CallPattern, LensConfig } from './model.ts';
 import { AGENT_IDS, isAgentId } from './agents/types.ts';
+import { PR_CLI_IDS, isPrCliId } from './prcli/types.ts';
 // The base rules are themselves just a config file (lens.defaults.json) in
 // the same shape as a project's .lens.json — the "base game" is a mod too.
 // Imported, so the compiled `lens` carries it.
@@ -46,6 +47,7 @@ const EMPTY_CONFIG: LensConfig = {
   typescriptLsp: false,
   timings: false,
   agent: null,
+  prCli: null,
 };
 
 type Field = keyof LensConfig;
@@ -119,6 +121,15 @@ function parse(raw: unknown, file: string, problems: ConfigProblem[]): Parsed {
       problem(
         'agent',
         `must be null or one of ${AGENT_IDS.map((id) => JSON.stringify(id)).join(', ')}, not ${describe(raw.agent)}`,
+      );
+  }
+
+  if ('prCli' in raw) {
+    if (raw.prCli === null || isPrCliId(raw.prCli)) out.values.prCli = raw.prCli;
+    else
+      problem(
+        'prCli',
+        `must be null or one of ${PR_CLI_IDS.map((id) => JSON.stringify(id)).join(', ')}, not ${describe(raw.prCli)}`,
       );
   }
 

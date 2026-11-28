@@ -231,3 +231,10 @@ function f(x?: string) {
   assert.ok(guard);
   assert.equal(guard.score, 3); // visible at default threshold
 });
+
+test('prCli: null or a CLI it knows; anything else is a problem, and git alone stays', () => {
+  assert.equal(readConfig(configDir({ prCli: 'gh' })).config.prCli, 'gh');
+  const dir = configDir({ prCli: 'glab' });
+  assert.deepEqual(problemsOf(dir), ['prCli: must be null or one of "gh", not "glab"']);
+  assert.equal(readConfig(dir).config.prCli, null);
+});

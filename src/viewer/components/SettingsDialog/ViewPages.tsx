@@ -13,7 +13,14 @@ import {
   stepCodeSize,
   stepUiZoom,
 } from '../../actions/prefs.ts';
-import { setAgent, setBuildPreviews, setPlanTab, setSelfChecks, setTypescriptLsp } from '../../actions/previews.ts';
+import {
+  setAgent,
+  setBuildPreviews,
+  setPlanTab,
+  setPrCli,
+  setSelfChecks,
+  setTypescriptLsp,
+} from '../../actions/previews.ts';
 import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
@@ -25,6 +32,7 @@ import { Kbd } from '../../../ui/Kbd.tsx';
 import { Segmented } from '../../../ui/Segmented.tsx';
 import { Select } from '../../../ui/Select.tsx';
 import { isAgentId } from '../../../cli-app/agents/types.ts';
+import { isPrCliId } from '../../../cli-app/prcli/types.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { Switch } from '../../../ui/Switch.tsx';
 import { LEVELS } from './const.ts';
@@ -57,6 +65,8 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     timings: state.data.timings,
     agent: state.data.agent,
     agents: state.data.agents,
+    prCli: state.data.prCli,
+    prClis: state.data.prClis,
     fullUnits: state.fullUnits,
   }));
   const shown = (id: SettingsPage, children: ReactNode) => (
@@ -232,9 +242,9 @@ export function ViewPages({ page }: { page: SettingsPage }) {
           </>,
         )}
       {shown(
-        'flags',
+        'experimental',
         group(
-          'Feature flags',
+          'Experimental',
           <>
             <SettingRow label='Plan tab' htmlFor='plan-tab' hint='your Lavish plans, in a tab beside Code and Summary'>
               <Switch id='plan-tab' checked={view.planTab} onChange={setPlanTab} />
@@ -256,6 +266,22 @@ export function ViewPages({ page }: { page: SettingsPage }) {
                   ...view.agents.map(({ id, name }) => ({ value: id, label: name })),
                 ]}
                 onChange={(value) => void setAgent(isAgentId(value) ? value : null)}
+              />
+            </SettingRow>
+            <SettingRow
+              label='Pull requests'
+              htmlFor='pr-cli'
+              hint="plain git, or a host's CLI for the PR's own base, its title and the open ones"
+            >
+              <Select
+                id='pr-cli'
+                label='Pull requests'
+                value={view.prCli ?? ''}
+                options={[
+                  { value: '', label: 'git only' },
+                  ...view.prClis.map(({ id, name }) => ({ value: id, label: name })),
+                ]}
+                onChange={(value) => void setPrCli(isPrCliId(value) ? value : null)}
               />
             </SettingRow>
           </>,

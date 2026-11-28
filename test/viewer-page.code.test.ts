@@ -592,7 +592,7 @@ pageTest('Settings (,) holds the view settings, a page per section of its rail',
   assert.ok(($('#settings-modal') as HTMLDialogElement).open);
   assert.deepEqual(
     $$('#settings-modal [role="tab"]').map((tab) => tab.textContent),
-    ['General', 'Code', 'Summary', 'Feature flags', 'Debug', 'Config'],
+    ['General', 'Code', 'Summary', 'Experimental', 'Debug', 'Config'],
   );
   assert.deepEqual(shownPages(), ['general']);
   await click($('#settings-tab-code'));

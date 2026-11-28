@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { gitDiffTargets, readBlobs, runGit, type BinaryFile, type DiffTarget, type RenamedFile } from '../git.ts';
 import { resolvePr } from '../pr.ts';
+import { prCli } from '../prcli/index.ts';
+import { prCliOn } from './settings.ts';
 import { compilePatterns, matchesAny } from '../glob.ts';
 import { relPath } from '../paths.ts';
 import { extractUnits, checkCoverage, type Unit, type UnitFileInput } from './units.ts';
@@ -15,6 +17,8 @@ export interface LoadedDiff {
   label: string | null;
   /** PR mode: the default branch it was diffed against, when the PR's own base is unknown (ResolvedPr) */
   guessedBase: string | null;
+  /** PR mode: its title, when the picked CLI said it */
+  prTitle: string | null;
   /** Changed files, excluded ones already dropped */
   targets: DiffTarget[];
   /** Absolute path → new-side content, for each target */
@@ -46,11 +50,13 @@ export async function loadDiff(
   let diffArgs = args;
   let label: string | null = null;
   let guessedBase: string | null = null;
+  let prTitle: string | null = null;
   if (command === 'pr') {
-    const pr = await resolvePr(args[0], cwd);
+    const pr = await resolvePr(args[0], cwd, prCli(prCliOn(config)));
     diffArgs = pr.diffArgs;
     label = pr.label;
     guessedBase = pr.guessedBase;
+    prTitle = pr.title;
   }
   const result = gitDiffTargets(diffArgs, cwd);
   const { root } = result;
@@ -95,6 +101,7 @@ export async function loadDiff(
     diffArgs,
     label,
     guessedBase,
+    prTitle,
     targets,
     excluded,
     sources: new Map(
