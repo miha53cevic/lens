@@ -3,7 +3,10 @@ import type { OpenPr, RepoInfo } from '../../../shared/api.ts';
 import { useApp } from '../../store.ts';
 import { Field } from '../../../../ui/Field.tsx';
 import { ListRow } from '../../../../ui/ListRow.tsx';
+import { Skeleton } from '../../../../ui/Skeleton.tsx';
 import { Tag } from '../../../../ui/Tag.tsx';
+import { TextLink } from '../../../../ui/TextLink.tsx';
+import { NoOpenPrs } from './NoOpenPrs.tsx';
 import { ago } from '../Start/util.ts';
 
 interface PullRequestProps {
@@ -21,6 +24,8 @@ const askForPrs = (panel: HTMLDivElement | null) => {
 export function PullRequest({ repo, value, onChange }: PullRequestProps) {
   const { github } = repo;
   const prs = useApp((state) => state.prs);
+  // the CLI is asked once the panel shows: its list's shape until it answers, never the plain hint first
+  const asking = useApp((state) => !!github && repo.prCli !== null && !state.prsAnswered);
   return (
     <div data-part='pr-panel' ref={askForPrs}>
       <Field
@@ -41,18 +46,41 @@ export function PullRequest({ repo, value, onChange }: PullRequestProps) {
             </li>
           ))}
         </ul>
+      ) : asking ? (
+        <PrsSkeleton />
+      ) : github && prs ? (
+        <NoOpenPrs github={github} />
       ) : (
         <p data-part='hint' className='mx-2 mt-2 mb-0 text-sm/[1.5] text-muted'>
           {github ? (
             <>
-              On <b>{github.remote}</b> → github.com/{github.owner}/{github.repo}. Fetched with plain git, so it uses
-              your normal git auth: no token, no GitHub API.
+              On <b>{github.remote}</b> →{' '}
+              <TextLink data-part='repo-link' onClick={() => window.lensApp.launcher.openRepo()}>
+                github.com/{github.owner}/{github.repo}
+              </TextLink>
+              . Fetched with plain git, so it uses your normal git auth: no token, no GitHub API.
             </>
           ) : (
             <>No remote here points at GitHub, so lens has nowhere to fetch a pull request from.</>
           )}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The list on its way, row for row as OpenPrRow draws it; hidden for the first 150 ms, so a quick answer shows none. */
+function PrsSkeleton() {
+  return (
+    <div data-part='prs-loading' aria-busy='true' className='mt-2 grid animate-[wait-hidden_150ms] gap-1'>
+      {['60%', '45%', '52%'].map((width) => (
+        <div key={width} className='grid grid-cols-[20px_48px_minmax(0,1fr)_auto] items-center gap-2 px-2 py-2'>
+          <Skeleton size='icon' round className='size-5' />
+          <Skeleton width='4ch' />
+          <Skeleton width={width} />
+          <Skeleton width='9ch' />
+        </div>
+      ))}
     </div>
   );
 }

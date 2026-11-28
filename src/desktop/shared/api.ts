@@ -107,8 +107,10 @@ export interface LauncherState {
   repo: RepoInfo | null;
   /** How many of its commits the picker lists (`repo.commits` holds at most that many) */
   commitCount: CommitCount;
-  /** Its open pull requests, from the PR CLI (`lens info --prs`), once the PR panel asked; null: not asked, or none to say */
+  /** Its open pull requests, from the PR CLI (`lens info --prs`), once the PR panel asked; empty: the CLI answered none · null: not asked, no CLI, or it couldn't answer */
   prs: OpenPr[] | null;
+  /** The PR CLI answered for this repository (a list, none, or no answer): until then the panel shows the list's shape */
+  prsAnswered: boolean;
   /** Its root as shown: the home folder as ~ */
   repoPath: string | null;
   /** Its worktrees' roots as shown, by root */
@@ -177,6 +179,8 @@ export interface LauncherApi {
   setCommitCount(count: CommitCount): void;
   /** Ask the PR CLI for the repository's open pull requests (the PR panel, once it shows) */
   loadPrs(): void;
+  /** The repository's page on GitHub, in the browser: the main process builds it from the repository's own remote */
+  openRepo(): void;
   /** Read the repository again: the picker asks while it is in sight, so its counts follow a `git add` done elsewhere */
   refresh(): void;
   open(choice: ReviewChoice): void;

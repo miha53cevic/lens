@@ -55,6 +55,8 @@ export const LAUNCHER_ARGS: Parsers<LauncherApi> = {
   setBase: text,
   setCommitCount: ([value]) => (COMMIT_COUNTS.includes(value as CommitCount) ? [value as CommitCount] : null),
   loadPrs: none,
+  // no arguments: the address is built from the tab's own repository, never a page's
+  openRepo: none,
   refresh: none,
   open: ([value]) => {
     const choice = parseChoice(value);

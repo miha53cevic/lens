@@ -40,7 +40,17 @@ export interface TabHost {
 /** What a tab's launcher page shows of the tab itself; the window adds what all tabs share. */
 export type TabState = Pick<
   LauncherState,
-  'screen' | 'canGoBack' | 'repo' | 'commitCount' | 'prs' | 'current' | 'running' | 'reopening' | 'opening' | 'status'
+  | 'screen'
+  | 'canGoBack'
+  | 'repo'
+  | 'commitCount'
+  | 'prs'
+  | 'prsAnswered'
+  | 'current'
+  | 'running'
+  | 'reopening'
+  | 'opening'
+  | 'status'
 >;
 
 interface Review {
@@ -114,6 +124,7 @@ export class Tab {
       repo: this.repo,
       commitCount: this.commitCount,
       prs: this.prs && this.prs.root === this.repo?.root ? this.prs.list : null,
+      prsAnswered: !!this.repo && this.prs?.root === this.repo.root,
       current: this.review_?.choice ?? this.restored,
       running: this.review_ ? null : this.running,
       reopening: this.comingBack(),

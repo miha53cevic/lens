@@ -23,6 +23,7 @@ import { tildePath } from './display.ts';
 import { dispatch, type Handlers } from './ipc.ts';
 import { APP_ORIGIN, allowOrigin, appPagePreferences, isAppPage, viewerPreferences } from './security.ts';
 import { releaseUrl } from '../shared/release.ts';
+import { repositoryUrl } from '../shared/github.ts';
 import { integrationNeedsYou, needsYou, SETUP_NAMES } from '../shared/setup.ts';
 import { install, setupState, uninstall, type SetupEnv } from './setup.ts';
 import type { Session, Store } from './store.ts';
@@ -656,6 +657,11 @@ export class AppWindow implements TabHost {
       uninstall: (part) => this.setup(tab, 'uninstall', part),
       checkUpdate: () => this.deps.updater.check(),
       applyUpdate: () => this.deps.updater.apply(),
+      openRepo: () => {
+        const github = tab.repo?.github;
+        const url = github ? repositoryUrl(github) : null;
+        if (url) void shell.openExternal(url);
+      },
       openReleaseNotes: () => {
         // the release the App page shows notes of: the one offered or being taken, else this one
         const { state } = this.deps.updater;

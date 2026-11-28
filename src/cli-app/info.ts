@@ -5,7 +5,7 @@ import { loadConfig } from './config.ts';
 import { agentOn, prCliOn } from './summary/settings.ts';
 import { agentRunner, type AgentId, type AgentStatus } from './agents/index.ts';
 import { agentIntegration, gitIntegration, prCliIntegration, type IntegrationInfo } from './integrations.ts';
-import { prCli, type OpenPr } from './prcli/index.ts';
+import { prCli, type OpenPr, type PrCliId } from './prcli/index.ts';
 import { parseWorktrees, untrackedCommand, type Worktree } from './git.ts';
 import { toPosix } from './paths.ts';
 import { matchRemote } from './pr.ts';
@@ -47,6 +47,8 @@ export interface RepoInfo {
   staged: number;
   /** The GitHub repository `lens pr <N>` would fetch from, or null without such a remote */
   github: { remote: string; owner: string; repo: string } | null;
+  /** The PR CLI picked here, which the PR panel asks for the open pull requests; null: none (git alone) */
+  prCli: PrCliId | null;
   /**
    * HEAD's last commits along first parents (COMMITS_SHOWN, or --commits), newest first: a straight line, so the
    * picker's run between two of them is one `git diff`. Empty before the first commit.
@@ -278,6 +280,7 @@ async function repoInfo(cwd: string, wantedBase: string | undefined, count: numb
     changed: countPaths(changed) + countPaths(untrackedList),
     staged: countPaths(staged),
     github: github ? { remote: github.remote, owner: github.ref.owner, repo: github.ref.repo } : null,
+    prCli: prCliOn(loadConfig(cwd)),
     commits: parseCommits(log ?? '', new Set((branchCommits ?? '').split('\n').filter(Boolean)), shallow === 'true'),
   };
 }

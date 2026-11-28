@@ -49,6 +49,7 @@ const REPO: RepoInfo = {
   changed: 0,
   staged: 2,
   github: { remote: 'origin', owner: 'acme', repo: 'storefront' },
+  prCli: null,
   commits: [
     commit('d', 'c', 'Show the total', true),
     commit('c', 'b', 'Count the orders', true),
@@ -91,6 +92,7 @@ const START: LauncherState = {
   repo: null,
   commitCount: 20,
   prs: null,
+  prsAnswered: false,
   repoPath: null,
   worktreePaths: {},
   current: null,
@@ -504,6 +506,9 @@ pageTest('the picker: a pull request by number, on the remote it names', 'launch
     text('[data-part="pr-panel"] [data-part="hint"]'),
     /^On origin → github\.com\/acme\/storefront\. Fetched with plain git/,
   );
+  // the repository's name is a link: the main process builds the address from the remote
+  await click($('[data-part="pr-panel"] [data-part="repo-link"]'));
+  assert.deepEqual(page.calls.at(-1), ['openRepo']);
   assert.equal(text('[data-part="picker-problem"]'), 'Enter a PR number or URL');
   assert.equal(($('#open-review') as HTMLButtonElement).disabled, true);
 
@@ -512,7 +517,7 @@ pageTest('the picker: a pull request by number, on the remote it names', 'launch
   await click($('#open-review'));
   assert.deepEqual(
     page.calls,
-    [['loadPrs'], ['open', { kind: 'pr', ref: '482' }]],
+    [['loadPrs'], ['openRepo'], ['open', { kind: 'pr', ref: '482' }]],
     'the panel asked for open PRs once',
   );
 
@@ -525,8 +530,14 @@ pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'l
     { number: 482, title: 'Fix the checkout total', author: 'ana', draft: false, updatedAt: '' },
     { number: 471, title: 'New onboarding', author: 'cy', draft: true, updatedAt: '' },
   ];
+  const withCli = { ...REPO, prCli: 'gh' as const };
+  await page.push({ ...PICKER, repo: withCli });
   await click($('#picker-mode [data-value="pr"]'));
-  await page.push({ ...PICKER, prs });
+  // asked, not answered yet: the list's shape, never the plain hint first
+  assert.equal($$('[data-part="prs-loading"]').length, 1);
+  assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0);
+  await page.push({ ...PICKER, repo: withCli, prs, prsAnswered: true });
+  assert.equal($$('[data-part="prs-loading"]').length, 0);
   assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0, 'the list instead of the hint');
   const rows = () => $$('[data-part="open-prs"] [data-part="list-row"]');
   assert.deepEqual(
@@ -539,8 +550,19 @@ pageTest("the picker: with a PR CLI, the repository's open PRs to pick from", 'l
   await click($('#open-review'));
   assert.deepEqual(page.calls.at(-1), ['open', { kind: 'pr', ref: '471' }]);
 
-  await page.push({ ...PICKER, prs: [] });
-  assert.match(text('[data-part="pr-panel"] [data-part="hint"]'), /^On origin/, 'none open: the hint again');
+  // the CLI answered, with none open: said as that, not as the plain hint
+  await page.push({ ...PICKER, repo: withCli, prs: [], prsAnswered: true });
+  assert.equal($$('[data-part="pr-panel"] [data-part="hint"]').length, 0);
+  const empty = $('[data-part="no-open-prs"]');
+  assert.match(
+    text('[data-part="no-open-prs"]'),
+    /^No open pull requests.*type its number above\.github\.com\/acme\/storefront$/,
+  );
+  await click(empty.querySelector('button')!);
+  assert.deepEqual(page.calls.at(-1), ['openRepo']);
+  // no answer (no CLI, or it failed): the plain hint
+  await page.push({ ...PICKER, repo: withCli, prs: null, prsAnswered: true });
+  assert.match(text('[data-part="pr-panel"] [data-part="hint"]'), /^On origin/);
 });
 
 pageTest(
@@ -868,7 +890,7 @@ pageTest('Setup: the integrations lens uses, each in its states', 'launcher', SE
   assert.deepEqual(
     $$('[data-part="integration"]').map((row) => row.id),
     ['setup-git'],
-    'nothing picked, the Plan tab off: git alone',
+    'nothing picked: git alone',
   );
   assert.equal($$('#setup-git .dot').length, 0, 'git ready carries no dot');
 

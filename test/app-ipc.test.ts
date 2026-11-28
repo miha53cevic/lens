@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { dispatch, type Handlers } from '../src/desktop/main/ipc.ts';
 import type { StripApi } from '../src/desktop/shared/api.ts';
 import { LAUNCHER_ARGS, MENU_ARGS, STRIP_ARGS, STRIP_CALLS } from '../src/desktop/shared/ipc.ts';
+import { repositoryUrl } from '../src/desktop/shared/github.ts';
 
 test('each parser takes its own arguments and drops anything else', () => {
   assert.deepEqual(STRIP_ARGS.select([3]), [3]);
@@ -29,6 +30,11 @@ test('each parser takes its own arguments and drops anything else', () => {
     LAUNCHER_ARGS.applyUpdate(['https://example.com/other.zip']),
     [],
     "what's downloaded is never a page's",
+  );
+  assert.deepEqual(
+    LAUNCHER_ARGS.openRepo(['https://example.com']),
+    [],
+    "the repository page is the main process's to build",
   );
   assert.deepEqual(LAUNCHER_ARGS.install(['skills']), ['skills']);
   assert.equal(LAUNCHER_ARGS.install(['everything']), null);
@@ -57,4 +63,13 @@ test('a call runs only once its parser took it, with what the parser gave', asyn
     ['select', 2],
     ['chrome', '#000000', '#ffffff'],
   ]);
+});
+
+test("repositoryUrl: GitHub's page for names GitHub allows, nothing for anything else", () => {
+  assert.equal(repositoryUrl({ owner: 'miha53cevic', repo: 'lens' }), 'https://github.com/miha53cevic/lens');
+  assert.equal(repositoryUrl({ owner: 'acme', repo: 'store.front_2-x' }), 'https://github.com/acme/store.front_2-x');
+  assert.equal(repositoryUrl({ owner: 'acme', repo: '..' }), null);
+  assert.equal(repositoryUrl({ owner: 'acme', repo: 'a/b' }), null);
+  assert.equal(repositoryUrl({ owner: 'evil.com/x', repo: 'lens' }), null);
+  assert.equal(repositoryUrl({ owner: '', repo: 'lens' }), null);
 });
