@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.1](https://github.com/miha53cevic/lens/compare/v0.14.0...v0.14.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* give the session-ended page a title and a way back ([d7e5ef3](https://github.com/miha53cevic/lens/commit/d7e5ef3dc178166ca9e6e8283cb3a7b49e1fbae2))
+* keep fold pills on one line, cut with an ellipsis ([0b4ccb9](https://github.com/miha53cevic/lens/commit/0b4ccb9c9cbd9943e29ccd178727d523f06a1409))
+* keep the code card's header on one line in a narrow window ([11140f4](https://github.com/miha53cevic/lens/commit/11140f46906558717ba725b9bf3a56a0c09866b6))
+* rebuild the search palette ([70271e4](https://github.com/miha53cevic/lens/commit/70271e4f60962b95bd22fff19536dbb7710e1b3a))
+* reveal a jump's column sideways, and match file paths fuzzily ([0a8a9a2](https://github.com/miha53cevic/lens/commit/0a8a9a26eabaaf36dfd6a425eee497577dd27a99))
+* say when a diff has nothing for an agent to summarize ([b0f0f6d](https://github.com/miha53cevic/lens/commit/b0f0f6da40218f27c25e79bd1e84e1c49f3604c0))
+* side by side unwrapped scrolls like VS Code ([fb7f60f](https://github.com/miha53cevic/lens/commit/fb7f60f09c1909ac06efb63e17d799fedcbdb615))
+
 ## [0.14.0](https://github.com/miha53cevic/lens/compare/v0.13.0...v0.14.0) (2026-11-29)
 
 
