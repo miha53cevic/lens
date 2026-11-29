@@ -28,6 +28,8 @@ import { Segmented } from '../../../ui/Segmented.tsx';
 import { Select } from '../../../ui/Select.tsx';
 import { isAgentId } from '../../../cli-app/agents/types.ts';
 import { isPrCliId } from '../../../cli-app/prcli/types.ts';
+import { EDITOR_IDS, EDITOR_NAMES, isEditorId } from '../../../cli-app/editorIds.ts';
+import { setEditor } from '../../actions/editor.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { Switch } from '../../../ui/Switch.tsx';
 import { LEVELS } from './const.ts';
@@ -64,6 +66,7 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     prCli: state.data.prCli,
     prClis: state.data.prClis,
     fullUnits: state.fullUnits,
+    editor: state.editor,
   }));
   const shown = (id: SettingsPage, children: ReactNode) => (
     <section data-part='settings-page' data-page={id} hidden={page !== id}>
@@ -129,6 +132,18 @@ export function ViewPages({ page }: { page: SettingsPage }) {
                   onClear={() => setCodeFont('')}
                   clearId='code-font-clear'
                   clearLabel='Back to the default font'
+                />
+              </SettingRow>
+              <SettingRow label='Editor'>
+                <Select
+                  id='editor'
+                  label='Editor'
+                  value={view.editor ?? ''}
+                  options={[
+                    { value: '', label: 'None' },
+                    ...EDITOR_IDS.map((id) => ({ value: id, label: EDITOR_NAMES[id] })),
+                  ]}
+                  onChange={(value) => setEditor(isEditorId(value) ? value : null)}
                 />
               </SettingRow>
             </>,

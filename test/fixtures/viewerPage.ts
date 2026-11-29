@@ -125,6 +125,7 @@ export async function open(view: ViewSettings = {}, hash = '', cookie = '', data
     switch (method + ' ' + url.pathname) {
       case 'POST /api/marks':
       case 'POST /api/view':
+      case 'POST /api/editor':
         return reply({ ok: true });
       case 'GET /api/ask':
         return reply(page.ask);

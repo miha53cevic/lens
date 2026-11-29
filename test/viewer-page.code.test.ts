@@ -30,6 +30,7 @@ import {
   ticks,
   pause,
   usePage,
+  rightClick,
 } from './fixtures/viewerPage.ts';
 
 usePage();
@@ -947,3 +948,29 @@ pageTest('wrap lines (z): until set, only side by side wraps; set, it holds for 
   assert.ok(code().classList.contains('wrap'), 'set on: unified wraps too');
   assert.equal(code().style.getPropertyValue('--widest'), '', 'only unwrapped side by side sizes its halves');
 });
+
+pageTest('open in editor: offered nowhere until an editor is picked', async (page) => {
+  assert.equal($$('#open-in-editor').length, 0, 'no button on the card');
+  await rightClick($('#code .row[data-line="10"]'));
+  assert.equal($$('#code-menu-editor').length, 0, 'no item in the menu');
+  await key('Escape');
+  await key('E');
+  assert.equal(page.requests.filter((request) => request.path === '/api/editor').length, 0, 'E does nothing');
+});
+
+pageTest(
+  'open in editor (E): the server opens the file at the selected line, else at its first change',
+  async (page) => {
+    const opened = () =>
+      page.requests.filter((request) => request.path === '/api/editor').map((request) => request.body);
+    assert.equal(($('#editor') as HTMLSelectElement).value, 'vscode', 'Settings → General has the pick');
+    await click($('#open-in-editor'));
+    assert.deepEqual(opened(), [{ editor: 'vscode', file: 'src/orders.ts', line: 9 }], 'the first change');
+    await rightClick($('#code .row[data-line="17"]'));
+    await click($('#code-menu-editor'));
+    assert.deepEqual(opened().at(-1), { editor: 'vscode', file: 'src/orders.ts', line: 17 }, 'the line right-clicked');
+    await key('E');
+    assert.equal(opened().length, 3);
+  },
+  { editor: 'vscode' },
+);

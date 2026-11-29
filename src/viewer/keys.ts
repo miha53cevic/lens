@@ -23,12 +23,13 @@ import {
   toggleUnitViewed,
 } from './actions/prefs.ts';
 import { setView } from './actions/views.ts';
+import { openInEditor } from './actions/editor.ts';
 import { stepNote } from './actions/noteSteps.ts';
 import { askOpenAndFocus, askToggle } from './ask/rail.ts';
 import { isDiffMode } from './shared.ts';
 
 /** The keys that also work on the Summary tab: the view settings' keys act on the open unit's code. */
-const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'i', 'l', 'z', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
+const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'i', 'l', 'z', 'E', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
 /** Every key a shortcut takes, on either tab. */
 const SHORTCUT_KEYS = [...SUMMARY_KEYS, 'v', 'j', 'k', 'w', 'm', 'o', 'g', '/'];
 
@@ -138,6 +139,9 @@ export function onKeyDown(event: KeyboardEvent): void {
       break;
     case 'l':
       if (diffMode) setSideBySide(!state.sideBySide);
+      break;
+    case 'E':
+      if (state.editor) void openInEditor();
       break;
     case 'z':
       setWrapLines(!wrapsLines(state));

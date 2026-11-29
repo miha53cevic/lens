@@ -73,6 +73,7 @@ export const KEY_GROUPS: KeyGroup[] = [
     scope: 'global',
     keys: [
       { action: 'Ask your agent', keys: ['a'], hint: 'about the change and your selection' },
+      { action: 'Open in editor', keys: ['E'], hint: 'once one is picked in Settings' },
       { action: 'Refresh', keys: ['r'] },
       { action: 'Settings', keys: [','] },
       { action: 'Shortcuts', keys: ['?'] },

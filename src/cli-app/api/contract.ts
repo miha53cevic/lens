@@ -6,6 +6,7 @@
 
 import type { AgentId, AgentRunInfo } from '../agents/types.ts';
 import type { PrCliId } from '../prcli/types.ts';
+import type { EditorId } from '../editorIds.ts';
 export type { AgentRunInfo };
 import type { AskQuestion, AskSelection, AskState } from '../ask/session.ts';
 import type { ClearKindInfo, ClearPlan, ClearScope } from '../clear.ts';
@@ -70,6 +71,8 @@ export interface ApiRoutes {
   'POST /api/agent/summary': Endpoint<null, Ok>;
   /** Stops one of the agent's runs, and everything it started; ok when it had ended already */
   'POST /api/agent/runs/:id/stop': Endpoint<null, Ok>;
+  /** A file of the review opened at a line in the reader's editor (a hand-off: lens never edits) */
+  'POST /api/editor': Endpoint<EditorRequest, Ok>;
   /** A worktree with the review's end checked out, made or found (`summary.checkout`); 400 when nothing needs checking out */
   'POST /api/worktree': Endpoint<null, WorktreeResponse>;
 }
@@ -103,6 +106,7 @@ export const API_ROUTES: { readonly [R in ApiRoute]: true } = {
   'POST /api/lsp/definition': true,
   'POST /api/agent/summary': true,
   'POST /api/agent/runs/:id/stop': true,
+  'POST /api/editor': true,
   'POST /api/worktree': true,
 };
 
@@ -169,6 +173,8 @@ export interface ViewSettings {
   sideBySide?: boolean;
   /** Long lines wrap; left out, they wrap side by side only */
   wrapLines?: boolean;
+  /** Where Open in editor sends a file; null or left out: nowhere, and it isn't offered */
+  editor?: EditorId | null;
   /** The fold level picked, with the config's level it was picked over: a new one in the config wins. null forgets it */
   foldLevel?: { level: number; base: number } | null;
   navCollapsed?: boolean;
@@ -229,6 +235,13 @@ export interface AskPromptResponse {
 }
 
 /** A place in the new side's code: `file` as the payload names it (or absolute, outside the cwd); `line` 1-based, `character` 0-based in UTF-16 units */
+/** What POST /api/editor takes: the editor, and a file of the review (its path as the payload has it) and a line */
+export interface EditorRequest {
+  editor: EditorId;
+  file: string;
+  line: number;
+}
+
 export interface CodePlace {
   file: string;
   line: number;

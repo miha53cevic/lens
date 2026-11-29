@@ -18,6 +18,7 @@ import type {
 import type { ViewerToken } from '../cli-app/render/highlight.ts';
 import type { HoverAnchor } from '../ui/HoverCard.tsx';
 import type { ViewerPayload } from '../cli-app/render/web/server.ts';
+import type { EditorId } from '../cli-app/editorIds.ts';
 import type { AskSelection, AskState } from '../cli-app/ask/session.ts';
 import type { BuildProgress } from '../cli-app/summary/progress.ts';
 import type { ConcernKind } from '../cli-app/summary/store.ts';
@@ -111,6 +112,8 @@ export interface LensState {
   sideBySide: boolean;
   /** Long lines wrap; null until the reader sets it, when they wrap side by side only (wrapsLines in model/plans.ts) */
   wrapLines: boolean | null;
+  /** Where Open in editor sends a file; null: nowhere, and nothing offers it */
+  editor: EditorId | null;
   /** The code's size in px, one of CODE_SIZES (codeSize.ts) */
   codeSize: number;
   /** The code's font list as the reader typed it ('' for the default); cleanCodeFont (codeFont.ts) says what of it is used */
@@ -236,6 +239,7 @@ function viewState(
   | 'ignoreWhitespace'
   | 'sideBySide'
   | 'wrapLines'
+  | 'editor'
   | 'navCollapsed'
   | 'navWidth'
   | 'ask'
@@ -249,6 +253,7 @@ function viewState(
     ignoreWhitespace: view.ignoreWhitespace ?? state.ignoreWhitespace,
     sideBySide: view.sideBySide ?? state.sideBySide,
     wrapLines: view.wrapLines ?? state.wrapLines,
+    editor: view.editor === undefined ? state.editor : view.editor,
     navCollapsed: view.navCollapsed ?? state.navCollapsed,
     navWidth: within(view.navWidth, 160, 600) ?? state.navWidth,
     ask: {
@@ -285,6 +290,7 @@ const defaultState: LensState = {
   ignoreWhitespace: false,
   sideBySide: true,
   wrapLines: null,
+  editor: null,
   codeSize: loadCodeSize(),
   codeFont: loadCodeFont(),
   uiZoom: loadUiZoom(),

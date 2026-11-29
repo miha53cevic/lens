@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 import type { FileFoldModel, LensConfig } from '../../model.ts';
 import { findConfigPath, type ConfigProblem } from '../../config.ts';
 import type { SummaryView } from '../../summary/view.ts';
@@ -19,6 +20,7 @@ import { marksFor, type ReviewMarks } from '../../marks/store.ts';
 import { isLocalRequest, readCookie, sendJson } from './http.ts';
 import type {
   ClearRequest,
+  EditorRequest,
   SettingsRequest,
   StampResponse,
   TimingsRequest,
@@ -27,6 +29,8 @@ import type {
 } from '../../api/contract.ts';
 import { createRouter, HttpError, noBody, type RouteContext } from '../../api/router.ts';
 import { previewResponse } from '../../summary/previews.ts';
+import { openInEditor } from '../../editors.ts';
+import { isEditorId } from '../../editorIds.ts';
 import {
   checkView,
   revealFile,
@@ -576,6 +580,16 @@ export async function serveViewer(
       revealFile(path);
       return { ok: true };
     })
+    .json('POST /api/editor', parseEditor, async ({ editor, file, line }) => {
+      // a file of this review only: the page names it, the server finds it
+      if (!current.files.some((shown) => shown.file === file)) throw new HttpError(404, 'not a file of this review');
+      try {
+        await openInEditor(editor, join(current.cwd, file), line);
+      } catch (error) {
+        throw new HttpError(502, (error as Error).message);
+      }
+      return { ok: true };
+    })
     .json('POST /api/timings', parseTimings, ({ timings }) => {
       for (const timing of timings) record('viewer', timing.name, timing.ms, timing.detail);
       return { ok: true };
@@ -724,6 +738,14 @@ function parseSettings(raw: unknown): SettingsRequest | { error: string } {
     ...(agent !== undefined && { agent }),
     ...(prCli !== undefined && { prCli }),
   } as SettingsRequest;
+}
+
+function parseEditor(raw: unknown): EditorRequest | { error: string } {
+  const { editor, file, line } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (!isEditorId(editor)) return { error: 'name an editor lens knows' };
+  if (typeof file !== 'string' || !file) return { error: 'name the file' };
+  if (!Number.isInteger(line) || (line as number) < 1) return { error: 'line must be a line number' };
+  return { editor, file, line: line as number };
 }
 
 function parseView(raw: unknown): ViewSettings | { error: string } {

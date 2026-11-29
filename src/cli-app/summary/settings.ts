@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import type { LensConfig } from '../model.ts';
 import { isAgentId, type AgentId } from '../agents/types.ts';
 import { isPrCliId, type PrCliId } from '../prcli/types.ts';
+import { isEditorId } from '../editorIds.ts';
 import type { ViewSettings } from '../api/contract.ts';
 import { writeAtomic } from './store.ts';
 
@@ -60,6 +61,8 @@ export function checkView(raw: unknown): { view: ViewSettings; bad: string[] } {
       view[name] = width as number;
     else bad.push(name);
   }
+  if (given.editor === null || isEditorId(given.editor)) view.editor = given.editor;
+  else if (given.editor !== undefined) bad.push('editor');
   const foldLevel = given.foldLevel as { level?: unknown; base?: unknown } | null | undefined;
   if (foldLevel === null) view.foldLevel = null;
   else if (foldLevel !== undefined) {

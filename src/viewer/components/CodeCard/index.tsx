@@ -5,6 +5,7 @@ import { Tab } from '../../../ui/Tab.tsx';
 import { baseName } from '../../shared.ts';
 import { Tag } from '../../../ui/Tag.tsx';
 import { FoldChips } from '../FoldChips.tsx';
+import { OpenInEditor } from '../OpenInEditor.tsx';
 import { Crumbs } from './Crumbs.tsx';
 import { trackView } from './util.ts';
 
@@ -92,6 +93,7 @@ export function CodeCard(props: CodeCardProps) {
         {tag && <Tag>{tag}</Tag>}
         <span className='flex-1' />
         <FoldChips />
+        <OpenInEditor />
       </div>
       {notice && (
         <div className='flex flex-none items-center gap-2 border-b border-line bg-[color-mix(in_oklab,var(--risk)_var(--tint),var(--surface))] px-4 py-2 text-sm text-risk'>
