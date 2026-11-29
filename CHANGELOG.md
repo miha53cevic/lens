@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.0](https://github.com/miha53cevic/lens/compare/v0.13.0...v0.14.0) (2026-11-29)
+
+
+### Features
+
+* a wrap lines setting for both layouts (Settings → Code, key z) ([188a59d](https://github.com/miha53cevic/lens/commit/188a59d9802a9331547c9266efde29273a018f0a))
+* ignore whitespace in the diff (Settings → Code, key i) ([ce6cb11](https://github.com/miha53cevic/lens/commit/ce6cb11f9bfe31c3c357e240f3326a89fab4044b))
+* open the file in your editor (Settings → General, key E) ([92d49f0](https://github.com/miha53cevic/lens/commit/92d49f07ee1fd201e8f995fb9419916ebf9330dd))
+* show mode, symlink and submodule changes ([5b42421](https://github.com/miha53cevic/lens/commit/5b4242194759dcbc20506229c184d07a76ba8cac))
+
 ## [0.13.0](https://github.com/miha53cevic/lens/compare/v0.12.0...v0.13.0) (2026-11-28)
 
 
