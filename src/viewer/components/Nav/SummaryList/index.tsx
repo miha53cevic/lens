@@ -9,7 +9,11 @@ import { InboxRail } from './InboxRail/index.tsx';
 
 /** The Summary tab's list: each flow (the agent's priority orders them) a section of cards, then the changes in no flow. */
 export function SummaryList() {
-  const { list, overview } = useLens((state) => ({ list: listModel(state)!, overview: state.summaryUnit === null }));
+  const { list, overview, total } = useLens((state) => ({
+    list: listModel(state)!,
+    overview: state.summaryUnit === null,
+    total: state.data.summary!.units.length,
+  }));
   const isActive = (unitId: string) => !overview && unitId === list.activeId;
 
   return (
@@ -27,7 +31,18 @@ export function SummaryList() {
       </ListRow>
       <SignalChips counts={list.counts} signal={list.signal} />
       <InboxRail flows={list.inbox} isActive={isActive} />
-      {list.shownCount === 0 && <div className='no-match'>no changes match the filter</div>}
+      {list.shownCount === 0 && (
+        <div data-part='sum-list-empty' className='no-match'>
+          {emptyListText(total, list.units.length)}
+        </div>
+      )}
     </>
   );
+}
+
+/** Why the list is empty: the diff has no changes to summarize, hide tests hid them all, or the filter did. */
+function emptyListText(total: number, afterHideTests: number): string {
+  if (total === 0) return 'no changes to summarize';
+  if (afterHideTests === 0) return 'every change is in a test file: Hide tests (t) hides them';
+  return 'no changes match the filter';
 }

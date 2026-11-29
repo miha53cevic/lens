@@ -7,6 +7,8 @@ import { useLens } from '../../../store.ts';
 import { runGoing } from '../../../model/status.ts';
 import { AgentText } from '../../AgentText.tsx';
 import { Headlines } from './Headlines.tsx';
+import { TextLink } from '../../../../ui/TextLink.tsx';
+import { setView } from '../../../actions/views.ts';
 
 interface AgentOverviewProps {
   summary: SummaryView;
@@ -20,6 +22,25 @@ export function AgentOverview({ summary, anySummarized, checking }: AgentOvervie
   const overview = summary.overview;
   const build = useLens((state) => runGoing(state));
   const ownRun = useLens((state) => state.data.agent !== null);
+  // only whole deletions, binary files, links, submodules or modes: no code for an agent to describe,
+  // so no command to run either
+  if (summary.units.length === 0) {
+    return (
+      <div id='no-summary' data-empty=''>
+        <div data-part='ov-what-label' className='mb-1 text-accent eyebrow'>
+          Agent summary
+        </div>
+        <p className='m-0 text-md/[1.6] text-muted'>
+          Nothing here for an agent to summarize: this diff changes no code it can describe, only deleted or binary
+          files, links, submodules or modes.{' '}
+          <TextLink icon={null} onClick={() => setView('code')}>
+            The Code tab
+          </TextLink>{' '}
+          lists them.
+        </p>
+      </div>
+    );
+  }
   if (!overview && summary.checkout) {
     return (
       <div className='[&_p]:mt-0 [&_p]:mb-4 [&_p]:text-lg/[1.65] [&_p]:text-pretty [&_p]:text-text' id='no-summary'>

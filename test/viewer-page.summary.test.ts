@@ -1110,6 +1110,21 @@ pageTest(
   '#summary',
 );
 
+pageTest(
+  'a diff with nothing to summarize says so, offers no command to run, and points to the Code tab',
+  async () => {
+    await key('v');
+    assert.ok($('#no-summary').hasAttribute('data-empty'));
+    assert.equal($$('#no-summary [data-part="copy-cmd"]').length, 0, 'no command: there is nothing to run it on');
+    assert.equal($('[data-part="sum-list-empty"]').textContent, 'no changes to summarize', 'not "match the filter"');
+    await click($('#no-summary [data-part="text-link"]'));
+    assert.ok($('#code'), 'the link opens the Code tab');
+  },
+  {},
+  '',
+  () => ({ ...payload, summary: { ...payload.summary!, units: [], flows: [] } }),
+);
+
 test('a unit in two flows is listed under the first', async () => {
   const summary = payload.summary!;
   const id = (name: string) => summary.units.find((unit) => unit.name === name)!.id;
