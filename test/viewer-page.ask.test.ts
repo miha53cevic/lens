@@ -111,7 +111,7 @@ pageTest('the Ask selection takes the lines it holds text of, not the rows its e
   );
 
   // a slipped click on a fold's pill selects some of its text: that is no code
-  const pill = $('#code .region .pill').lastChild!;
+  const pill = $('#code .region .pill .pill-text').firstChild!;
   await select(pill, 0, pill, 3);
   assert.equal($('#ask-chips').textContent, 'orders.ts');
   assert.equal($$('#code .row.ask-sel').length, 0);
@@ -120,7 +120,7 @@ pageTest('the Ask selection takes the lines it holds text of, not the rows its e
   const removed = code('.row[data-old="9"]');
   await select(removed, 0, line10, 1);
   assert.equal($('#ask-chips').textContent, 'orders.tssrc/orders.ts:9–10');
-  const logPill = row('.row[data-old="9"]').nextElementSibling!.querySelector('.pill')!.lastChild!;
+  const logPill = row('.row[data-old="9"]').nextElementSibling!.querySelector('.pill-text')!.firstChild!;
   await select(removed, 0, logPill, 2);
   assert.equal($('#ask-chips').textContent, 'orders.tssrc/orders.ts:9');
 });

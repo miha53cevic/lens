@@ -124,7 +124,21 @@
     background: color-mix(in oklab, var(--cat) var(--tint), var(--surface-2));
     color: var(--text);
   }
-  /* the caret and the category keep their width: a long description wraps, never them ("guar/d") */
+  /* one line in every layout: a description too long for its half is cut with "…", never wrapped
+     (side by side wraps its code lines, and a two-line pill read as broken code) */
+  .pill {
+    max-width: 100%;
+  }
+  .pill-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .code .srow.pill-row > .row.half {
+    white-space: pre;
+  }
+  /* the caret and the category keep their width: a long description is cut, never them ("guar/d") */
   .pill .cat,
   .pill .caret {
     flex: none;
