@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { getState } from '../../store.ts';
 import { openSearch } from '../../actions/dialogs.ts';
 
@@ -37,4 +37,10 @@ export function findUsages(event: MouseEvent) {
   if (!word || /^\d+$/.test(word)) return;
   event.preventDefault();
   openSearch(word, { word: true, matchCase: true, pinOrigin: getState().view === 'code' });
+}
+
+/** Unwrapped side by side: how wide each half is (the stylesheet's --widest and --gutter, in characters). */
+export function splitWidth(widest: number, gutter: number): CSSProperties {
+  // the number column is at least 4 characters wide (.num)
+  return { '--widest': widest, '--gutter': Math.max(4, gutter) } as CSSProperties;
 }

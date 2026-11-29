@@ -3,13 +3,13 @@ import { useMemo, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { useLens } from '../../../store.ts';
 import { concernLabel, findingMark, findings, isConcern, type Unit } from '../../../model/signals.ts';
-import { isSplit, showsRemoved, splitRows, unitPlan } from '../../../model/plans.ts';
+import { isSplit, showsRemoved, splitRows, unitPlan, wrapsLines } from '../../../model/plans.ts';
 import { askSelLabels, tintsLeftHalf } from '../../../ask/selection.ts';
 import { askSelection } from '../../../model/askContext.ts';
 import { fileNotes } from '../../../model/notes.ts';
-import { codeLines } from '../../../shared.ts';
+import { codeLines, widestLine } from '../../../shared.ts';
 import { CodeRows, holdSelectionSide, RemovedRow, SplitRows } from '../../CodeRows/index.tsx';
-import { findUsages } from '../../CodeRows/util.ts';
+import { findUsages, splitWidth } from '../../CodeRows/util.ts';
 import { SignalIcon } from '../../SignalIcon.tsx';
 import { addNoteMarks } from '../../Notes/marks.tsx';
 import { Verdict } from './Verdict.tsx';
@@ -24,20 +24,23 @@ const NO_REMOVED: ReadonlyMap<number, string> = new Map();
  * under it like a review comment), the reader's notes, the Ask selection and the hovered cite.
  */
 export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: string | null }) {
-  const { plan, marks, readerNotes, draft, selection, showRemoved, wordDiff, split, landed } = useLens((state) => {
-    const plan = unitPlan(state, unit);
-    return {
-      plan,
-      marks: state.concernMarks,
-      readerNotes: plan.file ? fileNotes(state.notes, plan.file) : null,
-      draft: state.noteDraft,
-      selection: askSelection(state),
-      showRemoved: showsRemoved(state),
-      wordDiff: state.wordDiff,
-      split: isSplit(state),
-      landed: state.landed,
-    };
-  });
+  const { plan, marks, readerNotes, draft, selection, showRemoved, wordDiff, split, wraps, landed } = useLens(
+    (state) => {
+      const plan = unitPlan(state, unit);
+      return {
+        plan,
+        marks: state.concernMarks,
+        readerNotes: plan.file ? fileNotes(state.notes, plan.file) : null,
+        draft: state.noteDraft,
+        selection: askSelection(state),
+        showRemoved: showsRemoved(state),
+        wordDiff: state.wordDiff,
+        split: isSplit(state),
+        wraps: wrapsLines(state),
+        landed: state.landed,
+      };
+    },
+  );
   const summary = unit.summary;
   const changedLines = useShownChanges(plan);
   const pairs = useMemo(
@@ -93,7 +96,8 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
   return (
     <div data-part='unit-code' className=''>
       <div
-        className={clsx('code', pairs && 'split')}
+        className={clsx('code', pairs && 'split', wraps && 'wrap')}
+        style={pairs && !wraps && plan.file ? splitWidth(widestLine(plan.file), plan.gutter) : undefined}
         onClick={findUsages}
         onMouseDown={pairs ? holdSelectionSide : undefined}
       >

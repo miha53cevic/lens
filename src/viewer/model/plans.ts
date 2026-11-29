@@ -45,6 +45,11 @@ export function isSplit(state: Pick<LensState, 'sideBySide' | 'data'>): boolean 
   return state.sideBySide && isDiffMode(state.data);
 }
 
+/** Long lines wrap: the reader's switch, or until it's set, side by side only (its halves are narrow). */
+export function wrapsLines(state: Pick<LensState, 'wrapLines' | 'sideBySide' | 'data'>): boolean {
+  return state.wrapLines ?? isSplit(state);
+}
+
 /** The code shows removed lines: side by side always does, they're its left side. */
 export function showsRemoved(state: Pick<LensState, 'showRemoved' | 'sideBySide' | 'data'>): boolean {
   return state.showRemoved || isSplit(state);

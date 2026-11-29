@@ -1,7 +1,7 @@
 // lens viewer: keyboard shortcuts (listed in the ? help, KEY_GROUPS in components/KeysDialog/const.ts).
 
 import { getState } from './store.ts';
-import { activeFile } from './model/plans.ts';
+import { activeFile, wrapsLines } from './model/plans.ts';
 import { currentUnit } from './model/summaryList.ts';
 import { treeModel } from './model/tree.ts';
 import { isBusy } from './model/status.ts';
@@ -16,6 +16,7 @@ import {
   setShowRemoved,
   setIgnoreWhitespace,
   setSideBySide,
+  setWrapLines,
   setWordDiff,
   toggleFileViewed,
   toggleNav,
@@ -27,7 +28,7 @@ import { askOpenAndFocus, askToggle } from './ask/rail.ts';
 import { isDiffMode } from './shared.ts';
 
 /** The keys that also work on the Summary tab: the view settings' keys act on the open unit's code. */
-const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'i', 'l', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
+const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'i', 'l', 'z', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
 /** Every key a shortcut takes, on either tab. */
 const SHORTCUT_KEYS = [...SUMMARY_KEYS, 'v', 'j', 'k', 'w', 'm', 'o', 'g', '/'];
 
@@ -137,6 +138,9 @@ export function onKeyDown(event: KeyboardEvent): void {
       break;
     case 'l':
       if (diffMode) setSideBySide(!state.sideBySide);
+      break;
+    case 'z':
+      setWrapLines(!wrapsLines(state));
       break;
     case 't':
       if (treeModel(state).testsPresent) setHideTests(!state.hideTests);

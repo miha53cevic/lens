@@ -87,6 +87,28 @@ export function codeLines(
   return { lines, removed: removedLines(file, diffs.removed), replaced: diffs.replaced };
 }
 
+/** The tab stop of the code rows (the browser's default `tab-size`) */
+const TAB_SIZE = 8;
+
+// The widest of a file's lines, new or removed, in characters: unwrapped side by side, both halves are that wide.
+const widestCache = new WeakMap<ViewFile, number>();
+export function widestLine(file: ViewFile): number {
+  let widest = widestCache.get(file);
+  if (widest === undefined) {
+    const width = (line: string) => {
+      let column = 0;
+      for (const character of line)
+        column = character === '\t' ? (Math.floor(column / TAB_SIZE) + 1) * TAB_SIZE : column + 1;
+      return column;
+    };
+    widest = 0;
+    for (const line of sourceLines(file)) widest = Math.max(widest, width(line));
+    for (const block of file.removals || []) for (const line of block.lines) widest = Math.max(widest, width(line));
+    widestCache.set(file, widest);
+  }
+  return widest;
+}
+
 // Plain-text lines per file, split lazily once (search).
 const sourceCache = new WeakMap<ViewFile, string[]>();
 export function sourceLines(file: ViewFile): string[] {

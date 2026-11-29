@@ -167,6 +167,8 @@ export interface ViewSettings {
   wordDiff?: boolean;
   ignoreWhitespace?: boolean;
   sideBySide?: boolean;
+  /** Long lines wrap; left out, they wrap side by side only */
+  wrapLines?: boolean;
   /** The fold level picked, with the config's level it was picked over: a new one in the config wins. null forgets it */
   foldLevel?: { level: number; base: number } | null;
   navCollapsed?: boolean;

@@ -2,18 +2,18 @@ import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { useLens } from '../../store.ts';
-import { activeFile, filePlan, isSplit, showsRemoved, shownFile, splitRows } from '../../model/plans.ts';
+import { activeFile, filePlan, isSplit, showsRemoved, shownFile, splitRows, wrapsLines } from '../../model/plans.ts';
 import { askSelLabels, tintsLeftHalf } from '../../ask/selection.ts';
 import { askSelection } from '../../model/askContext.ts';
 import { fileNotes } from '../../model/notes.ts';
-import { codeLines, isTestFile, listedOnlyCount } from '../../shared.ts';
+import { codeLines, isTestFile, listedOnlyCount, widestLine } from '../../shared.ts';
 import { CodeRows, holdSelectionSide, SplitRows } from '../CodeRows/index.tsx';
 import { CodeCard, removedCount } from '../CodeCard/index.tsx';
 import { OverviewRuler } from '../OverviewRuler.tsx';
 import { addNoteMarks, OutdatedNotes } from '../Notes/marks.tsx';
 import { fileStatus } from '../../../ui/FileStatus.tsx';
 import { restoreFileScroll, saveFileScroll } from './util.ts';
-import { findUsages } from '../CodeRows/util.ts';
+import { findUsages, splitWidth } from '../CodeRows/util.ts';
 
 /** The open file's code card, or why there's none. */
 export function FileCode() {
@@ -29,6 +29,7 @@ export function FileCode() {
     showRemoved,
     wordDiff,
     split,
+    wraps,
     landed,
   } = useLens((state) => {
     const file = shownFile(state, activeFile(state));
@@ -44,6 +45,7 @@ export function FileCode() {
       showRemoved: showsRemoved(state),
       wordDiff: state.wordDiff,
       split: isSplit(state),
+      wraps: wrapsLines(state),
       landed: state.landed,
     };
   });
@@ -112,7 +114,8 @@ export function FileCode() {
     >
       <div
         // the review pill floats over the code: the last rows can scroll out from under it, as the ruler's do
-        className={clsx('code pb-[64px]', pairs && 'split')}
+        className={clsx('code pb-[64px]', pairs && 'split', wraps && 'wrap')}
+        style={pairs && !wraps ? splitWidth(widestLine(file), gutter) : undefined}
         id='code'
         onClick={findUsages}
         onMouseDown={pairs ? holdSelectionSide : undefined}

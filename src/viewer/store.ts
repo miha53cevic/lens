@@ -109,6 +109,8 @@ export interface LensState {
   ignoreWhitespace: boolean;
   /** Diffs show old and new side by side (isSplit in model/plans.ts: a diff only) */
   sideBySide: boolean;
+  /** Long lines wrap; null until the reader sets it, when they wrap side by side only (wrapsLines in model/plans.ts) */
+  wrapLines: boolean | null;
   /** The code's size in px, one of CODE_SIZES (codeSize.ts) */
   codeSize: number;
   /** The code's font list as the reader typed it ('' for the default); cleanCodeFont (codeFont.ts) says what of it is used */
@@ -233,6 +235,7 @@ function viewState(
   | 'wordDiff'
   | 'ignoreWhitespace'
   | 'sideBySide'
+  | 'wrapLines'
   | 'navCollapsed'
   | 'navWidth'
   | 'ask'
@@ -245,6 +248,7 @@ function viewState(
     wordDiff: view.wordDiff ?? state.wordDiff,
     ignoreWhitespace: view.ignoreWhitespace ?? state.ignoreWhitespace,
     sideBySide: view.sideBySide ?? state.sideBySide,
+    wrapLines: view.wrapLines ?? state.wrapLines,
     navCollapsed: view.navCollapsed ?? state.navCollapsed,
     navWidth: within(view.navWidth, 160, 600) ?? state.navWidth,
     ask: {
@@ -280,6 +284,7 @@ const defaultState: LensState = {
   wordDiff: true,
   ignoreWhitespace: false,
   sideBySide: true,
+  wrapLines: null,
   codeSize: loadCodeSize(),
   codeFont: loadCodeFont(),
   uiZoom: loadUiZoom(),

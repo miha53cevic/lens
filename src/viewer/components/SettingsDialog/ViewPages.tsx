@@ -8,6 +8,7 @@ import {
   setIgnoreWhitespace,
   setShowRemoved,
   setSideBySide,
+  setWrapLines,
   setThreshold,
   setCodeFont,
   setWordDiff,
@@ -19,7 +20,7 @@ import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
 import { isDiffMode } from '../../shared.ts';
-import { isSplit } from '../../model/plans.ts';
+import { isSplit, wrapsLines } from '../../model/plans.ts';
 import { CODE_FONT_MAX, codeFontHint } from '../../codeFont.ts';
 import { Field } from '../../../ui/Field.tsx';
 import { Kbd } from '../../../ui/Kbd.tsx';
@@ -48,6 +49,7 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     wordDiff: state.wordDiff,
     ignoreWhitespace: state.ignoreWhitespace,
     split: isSplit(state),
+    wraps: wrapsLines(state),
     hideTests: state.hideTests,
     codeSize: state.codeSize,
     codeFont: state.codeFont,
@@ -148,70 +150,69 @@ export function ViewPages({ page }: { page: SettingsPage }) {
               />
             </SettingRow>,
           )}
-          {(view.diffMode || view.testsPresent) &&
-            group(
-              'Diff',
-              <>
-                {view.diffMode && (
-                  <SettingRow
-                    label='Hunks only'
-                    htmlFor='hunks-only'
-                    hint='only the changed lines and a few around them'
-                  >
-                    <Kbd combo='h' />
-                    <Switch id='hunks-only' checked={view.hunksOnly} onChange={setHunksOnly} />
-                  </SettingRow>
-                )}
-                {view.diffMode && (
-                  <SettingRow
-                    label='Removed lines'
-                    htmlFor='show-removed'
-                    hint={view.split ? 'always shown side by side' : undefined}
+          {group(
+            'Diff',
+            <>
+              {view.diffMode && (
+                <SettingRow label='Hunks only' htmlFor='hunks-only' hint='only the changed lines and a few around them'>
+                  <Kbd combo='h' />
+                  <Switch id='hunks-only' checked={view.hunksOnly} onChange={setHunksOnly} />
+                </SettingRow>
+              )}
+              {view.diffMode && (
+                <SettingRow
+                  label='Removed lines'
+                  htmlFor='show-removed'
+                  hint={view.split ? 'always shown side by side' : undefined}
+                  disabled={view.split}
+                >
+                  <Kbd combo='x' />
+                  <Switch
+                    id='show-removed'
                     disabled={view.split}
-                  >
-                    <Kbd combo='x' />
-                    <Switch
-                      id='show-removed'
-                      disabled={view.split}
-                      checked={view.showRemoved || view.split}
-                      onChange={setShowRemoved}
-                    />
-                  </SettingRow>
-                )}
-                {view.diffMode && (
-                  <SettingRow label='Word diff' htmlFor='word-diff' hint='the words a replaced line changed'>
-                    <Kbd combo='d' />
-                    <Switch id='word-diff' checked={view.wordDiff} onChange={setWordDiff} />
-                  </SettingRow>
-                )}
-                {view.diffMode && (
-                  <SettingRow
-                    label='Ignore whitespace'
-                    htmlFor='ignore-whitespace'
-                    hint='lines that only changed indentation or spacing show as unchanged'
-                  >
-                    <Kbd combo='i' />
-                    <Switch id='ignore-whitespace' checked={view.ignoreWhitespace} onChange={setIgnoreWhitespace} />
-                  </SettingRow>
-                )}
-                {view.diffMode && (
-                  <SettingRow
-                    label='Side by side'
-                    htmlFor='side-by-side'
-                    hint='the old side on the left, the new on the right'
-                  >
-                    <Kbd combo='l' />
-                    <Switch id='side-by-side' checked={view.split} onChange={setSideBySide} />
-                  </SettingRow>
-                )}
-                {view.testsPresent && (
-                  <SettingRow label='Hide tests' htmlFor='hide-tests'>
-                    <Kbd combo='t' />
-                    <Switch id='hide-tests' checked={view.hideTests} onChange={setHideTests} />
-                  </SettingRow>
-                )}
-              </>,
-            )}
+                    checked={view.showRemoved || view.split}
+                    onChange={setShowRemoved}
+                  />
+                </SettingRow>
+              )}
+              {view.diffMode && (
+                <SettingRow label='Word diff' htmlFor='word-diff' hint='the words a replaced line changed'>
+                  <Kbd combo='d' />
+                  <Switch id='word-diff' checked={view.wordDiff} onChange={setWordDiff} />
+                </SettingRow>
+              )}
+              {view.diffMode && (
+                <SettingRow
+                  label='Ignore whitespace'
+                  htmlFor='ignore-whitespace'
+                  hint='lines that only changed indentation or spacing show as unchanged'
+                >
+                  <Kbd combo='i' />
+                  <Switch id='ignore-whitespace' checked={view.ignoreWhitespace} onChange={setIgnoreWhitespace} />
+                </SettingRow>
+              )}
+              {view.diffMode && (
+                <SettingRow
+                  label='Side by side'
+                  htmlFor='side-by-side'
+                  hint='the old side on the left, the new on the right'
+                >
+                  <Kbd combo='l' />
+                  <Switch id='side-by-side' checked={view.split} onChange={setSideBySide} />
+                </SettingRow>
+              )}
+              <SettingRow label='Wrap lines' htmlFor='wrap-lines' hint='long lines wrap instead of scrolling sideways'>
+                <Kbd combo='z' />
+                <Switch id='wrap-lines' checked={view.wraps} onChange={setWrapLines} />
+              </SettingRow>
+              {view.testsPresent && (
+                <SettingRow label='Hide tests' htmlFor='hide-tests'>
+                  <Kbd combo='t' />
+                  <Switch id='hide-tests' checked={view.hideTests} onChange={setHideTests} />
+                </SettingRow>
+              )}
+            </>,
+          )}
         </>,
       )}
       {view.hasSummary &&

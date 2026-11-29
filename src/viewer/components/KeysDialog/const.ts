@@ -63,6 +63,7 @@ export const KEY_GROUPS: KeyGroup[] = [
       { action: 'Removed lines', keys: ['x'] },
       { action: 'Word diff', keys: ['d'] },
       { action: 'Ignore whitespace', keys: ['i'] },
+      { action: 'Wrap lines', keys: ['z'] },
       { action: 'Side by side', keys: ['l'] },
     ],
   },

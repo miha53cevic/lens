@@ -306,10 +306,29 @@
   .row.half {
     min-width: 0;
     padding: 0 var(--space-4) 0 var(--space-3);
+  }
+  .row.half > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  /* unwrapped, both halves are as wide as the widest line (--widest, in characters, with its gutter
+     --gutter), so the halves stay level and the code scrolls sideways as one */
+  .code.split:not(.wrap) {
+    width: max(100%, 2 * ((var(--widest) + var(--gutter) + 2) * 1ch + 1.1rem + var(--space-4) + var(--space-3)));
+  }
+
+  /* Wrap lines: a long line wraps instead of scrolling sideways (code rows only, not the pills) */
+  .code.wrap {
+    min-width: 0;
+  }
+  .code.wrap .row[data-line],
+  .code.wrap .row[data-old],
+  .code.wrap .row.half {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .row.half > :last-child {
+  .code.wrap .row[data-line] > :last-child,
+  .code.wrap .row[data-old] > :last-child {
     flex: 1;
     min-width: 0;
   }

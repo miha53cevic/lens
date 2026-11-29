@@ -928,3 +928,22 @@ pageTest("the editor's ruler is its scrollbar", async () => {
     'it knows what is in sight',
   );
 });
+
+pageTest('wrap lines (z): until set, only side by side wraps; set, it holds for both layouts', async (page) => {
+  const code = () => $('#code');
+  assert.equal(code().classList.contains('wrap'), false, 'unified scrolls sideways by default');
+  assert.equal($('#wrap-lines').getAttribute('aria-checked'), 'false');
+  await key('l');
+  assert.ok(code().classList.contains('wrap'), 'side by side wraps by default');
+  assert.equal($('#wrap-lines').getAttribute('aria-checked'), 'true', 'the switch says what the layout does');
+  await key('z');
+  assert.equal(code().classList.contains('wrap'), false, 'z: side by side unwrapped');
+  assert.deepEqual(postedView(page).at(-1), { wrapLines: false }, 'kept by the server');
+  // both halves as wide as the widest line, so the rows stay level
+  const widest = Math.max(...payload.files[0].source.split('\n').map((line) => line.length));
+  assert.ok(Number(code().style.getPropertyValue('--widest')) >= widest);
+  await key('z');
+  await key('l');
+  assert.ok(code().classList.contains('wrap'), 'set on: unified wraps too');
+  assert.equal(code().style.getPropertyValue('--widest'), '', 'only unwrapped side by side sizes its halves');
+});
