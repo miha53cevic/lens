@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { useLens } from '../../store.ts';
-import { sourceLines } from '../../shared.ts';
 import { jumpToHit } from '../../actions/dialogs.ts';
 import { listRow } from '../../../ui/ListRow.tsx';
-import { SEARCH_LIMIT, type SearchHit } from './util.ts';
+import { fileStatus, StatusLetter } from '../../../ui/FileStatus.tsx';
+import { tipAttrs } from '../../../ui/Tip.tsx';
+import { hitHtml, SEARCH_LIMIT, type SearchHit } from './util.ts';
+import { GroupHead, HIT_ROW } from './GroupHead.tsx';
 
 interface ResultsProps {
   query: string;
@@ -11,7 +13,7 @@ interface ResultsProps {
   selected: number;
 }
 
-/** The definitions first, then the usages grouped by file: the line number and the line around the match. */
+/** The definitions first, then the usages grouped by file under a sticky head: the line number and the line around the match. */
 export function Results({ query, hits, selected }: ResultsProps) {
   const files = useLens((state) => state.data.files);
   const trimmed = query.trim();
@@ -28,14 +30,9 @@ export function Results({ query, hits, selected }: ResultsProps) {
   const definitionCount = hits.filter((hit) => hit.declares).length;
   if (definitionCount > 0) {
     rows.push(
-      <div
-        key='defined'
-        className='overflow-hidden px-4 pt-2 pb-1 font-mono text-xs text-ellipsis whitespace-nowrap text-muted font-sans font-semibold text-accent'
-        data-part='search-file'
-        data-defined=''
-      >
-        Defined at <span className='text-faint'>· {definitionCount}</span>
-      </div>,
+      <GroupHead key='defined' defined count={definitionCount}>
+        <span className='font-semibold text-accent'>Defined at</span>
+      </GroupHead>,
     );
   }
   let lastFileIndex = -1;
@@ -43,44 +40,42 @@ export function Results({ query, hits, selected }: ResultsProps) {
     const file = files[hit.fileIndex];
     if (!hit.declares && hit.fileIndex !== lastFileIndex) {
       lastFileIndex = hit.fileIndex;
-      const hitCount = hits.filter((other) => !other.declares && other.fileIndex === hit.fileIndex).length;
+      const slash = file.file.lastIndexOf('/');
       rows.push(
-        <div
+        <GroupHead
           key={'file' + hit.fileIndex}
-          className='overflow-hidden px-4 pt-2 pb-1 font-mono text-xs text-ellipsis whitespace-nowrap text-muted'
+          count={hits.filter((other) => !other.declares && other.fileIndex === hit.fileIndex).length}
         >
-          {file.file + ' '}
-          <span className='text-faint'>· {hitCount}</span>
-        </div>,
+          {file.status && <StatusLetter status={fileStatus(file.status)} />}
+          <span className='font-semibold whitespace-nowrap text-text'>{file.file.slice(slash + 1)}</span>
+          <span className='min-w-0 flex-1 overflow-hidden text-xs text-ellipsis whitespace-nowrap text-faint'>
+            {file.file.slice(0, Math.max(0, slash))}
+          </span>
+        </GroupHead>,
       );
     }
-    const text = sourceLines(file)[hit.line - 1] ?? '';
-    const from = hit.column > 80 ? hit.column - 60 : 0;
-    const before = ((from > 0 ? '…' : '') + text.slice(from, hit.column)).replace(/^\s+/, '');
-    const after = text.slice(hit.column + hit.length, hit.column + hit.length + 160);
     rows.push(
       <div
         key={hitIndex}
-        {...listRow(
-          hitIndex === selected,
-          'group/hit mx-2 flex cursor-pointer items-baseline gap-2 overflow-hidden rounded-md py-1 pr-3 pl-6 font-mono text-sm whitespace-pre',
-        )}
+        {...listRow(hitIndex === selected, HIT_ROW)}
         data-part='search-hit'
         onClick={() => jumpToHit(hit.fileIndex, hit.line)}
       >
-        <span className='min-w-[3.2ch] flex-none text-right text-faint'>{hit.line}</span>
-        {hit.declares && (
-          <span className='max-w-[40%] flex-none overflow-hidden text-xs text-ellipsis whitespace-nowrap text-faint'>
-            {hit.declares} ·{' '}
-            <span data-part='path' className='text-muted'>
-              {file.file}
+        <span className='text-right font-mono text-xs text-faint'>{hit.line}</span>
+        <span className='flex min-w-0 items-baseline gap-2'>
+          <span
+            className='min-w-0 overflow-hidden font-code text-code text-ellipsis whitespace-pre'
+            dangerouslySetInnerHTML={{ __html: hitHtml(file, hit) }}
+          />
+          {hit.declares && (
+            <span
+              data-part='path'
+              className='max-w-[40%] flex-none overflow-hidden font-sans text-xs text-ellipsis whitespace-nowrap text-faint'
+              {...tipAttrs(file.file, { cut: true })}
+            >
+              {hit.declares} · {file.file}
             </span>
-          </span>
-        )}
-        <span className='overflow-hidden text-ellipsis text-muted group-data-selected/hit:text-text'>
-          {before}
-          <span className='font-bold text-accent'>{text.substr(hit.column, hit.length)}</span>
-          {after}
+          )}
         </span>
       </div>,
     );

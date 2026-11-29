@@ -1101,7 +1101,7 @@ pageTest(
       await settle();
       assert.ok(($('#search-modal') as HTMLDialogElement).open);
       assert.equal(($('#search-input') as HTMLInputElement).value, 'toOrder');
-      assert.ok(($('#search-word') as HTMLInputElement).checked, 'as a whole word');
+      assert.equal($('#search-word').getAttribute('aria-pressed'), 'true', 'as a whole word');
     } finally {
       delete (document as { caretPositionFromPoint?: unknown }).caretPositionFromPoint;
     }

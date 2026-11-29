@@ -482,13 +482,21 @@ pageTest('search lists where a name is defined, then its usages; Enter jumps, ev
   assert.deepEqual(
     $$('#search-results > div').map((row) => row.textContent),
     [
-      'Defined at · 1',
-      '14function · src/orders.tsfunction toOrder(row: any): Order {',
-      'src/orders.ts · 1',
+      'Defined at1',
+      '14function toOrder(row: any): Order {function · src/orders.ts',
+      'Morders.tssrc1',
       '11return rows.map(toOrder);',
     ],
     'the declaring line is a definition, not also a usage',
   );
+  assert.deepEqual(
+    $$('#search-results .search-match').map((match) => match.textContent),
+    ['toOrder', 'toOrder'],
+    'each hit marks its match',
+  );
+  assert.equal($('[data-part="search-count"]').textContent, '2 matches in 1 file');
+  await click($('#search-word'));
+  assert.equal($('#search-word').getAttribute('aria-pressed'), 'true', 'word is a toggle in the query');
   fireEvent.keyDown($('#search-input'), { key: 'Enter' });
   await settle();
   assert.ok(!($('#search-modal') as HTMLDialogElement).open);
@@ -498,12 +506,12 @@ pageTest('search lists where a name is defined, then its usages; Enter jumps, ev
 pageTest('⌘⇧P finds a file by its path, its name first; ↵ opens it, and ⌘P comes back to that mode', async () => {
   await key('p', { ctrlKey: true, shiftKey: true });
   assert.ok(($('#search-modal') as HTMLDialogElement).open);
-  assert.ok(($('#search-files') as HTMLInputElement).checked);
+  assert.equal($('#search-mode-files').getAttribute('aria-checked'), 'true');
   assert.equal($$('#search-word').length, 0, 'word and case are for the code');
   await type($('#search-input'), 'orders');
   assert.deepEqual(
     $$('#search-results [data-path]').map((row) => row.textContent),
-    ['Msrc/orders.ts'],
+    ['Morders.tssrc'],
     'hide tests leaves the test file out',
   );
   ($('#search-modal') as HTMLDialogElement).close();
@@ -511,13 +519,13 @@ pageTest('⌘⇧P finds a file by its path, its name first; ↵ opens it, and �
   await key('p', { ctrlKey: true, shiftKey: true });
   assert.deepEqual(
     $$('#search-results [data-path]').map((row) => row.textContent),
-    ['Msrc/orders.test.ts', 'Msrc/orders.ts'],
+    ['Morders.test.tssrc', 'Morders.tssrc'],
     "both names hold it: the files' order",
   );
   await type($('#search-input'), 'TEST');
   assert.deepEqual(
     $$('#search-results [data-path]').map((row) => row.textContent),
-    ['Msrc/orders.test.ts'],
+    ['Morders.test.tssrc'],
     'any case',
   );
   fireEvent.keyDown($('#search-input'), { key: 'Enter' });
@@ -526,8 +534,8 @@ pageTest('⌘⇧P finds a file by its path, its name first; ↵ opens it, and �
   assert.equal($('[data-part="tab"][data-active] [data-part="tab-name"]').textContent, 'orders.test.ts');
 
   await key('p', { ctrlKey: true });
-  assert.ok(($('#search-files') as HTMLInputElement).checked, 'the palette opens as it was left');
-  await click($('#search-files'));
+  assert.equal($('#search-mode-files').getAttribute('aria-checked'), 'true', 'the palette opens as it was left');
+  await click($('#search-mode-text'));
   assert.ok($('#search-word'), 'back to the code');
   assert.ok($$('#search-results [data-part="search-hit"]').length > 0);
 });

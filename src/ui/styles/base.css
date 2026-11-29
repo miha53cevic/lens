@@ -166,6 +166,15 @@
     color: var(--muted);
   }
 
+  /* what a search matched, in a hit's highlighted line (generated HTML) or a found path: tinted as a
+     selection, the theme's token colors kept around it */
+  .search-match {
+    border-radius: var(--radius-xs);
+    background: color-mix(in oklab, var(--accent) var(--tint-strong), transparent);
+    box-shadow: 0 0 0 1px var(--selected-ring);
+    color: var(--text);
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;

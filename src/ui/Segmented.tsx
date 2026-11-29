@@ -7,6 +7,8 @@ interface Option<T> {
   label: ReactNode;
   /** Its tooltip */
   tip?: string;
+  /** Its key, in its tooltip */
+  shortcut?: string;
   /** Its name, when the label doesn't say it (an icon and a count) */
   ariaLabel?: string;
   id?: string;
@@ -93,7 +95,7 @@ export function Segmented<T extends string | number>({
             size === 'lg' ? 'px-4 font-medium' : 'px-2',
             fill && 'flex-1',
           )}
-          {...tipAttrs(option.tip)}
+          {...tipAttrs(option.tip, { shortcut: option.shortcut })}
           aria-label={option.ariaLabel}
           onClick={() => onChange(option.value)}
         >

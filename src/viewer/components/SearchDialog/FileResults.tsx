@@ -1,8 +1,9 @@
 import { useLens } from '../../store.ts';
 import { openFoundFile } from '../../actions/dialogs.ts';
-import { StatusLetter } from '../../../ui/FileStatus.tsx';
+import { fileStatus, StatusLetter } from '../../../ui/FileStatus.tsx';
 import { listRow } from '../../../ui/ListRow.tsx';
 import { FILE_LIMIT } from './util.ts';
+import { HIT_ROW } from './GroupHead.tsx';
 
 interface FileResultsProps {
   query: string;
@@ -10,7 +11,7 @@ interface FileResultsProps {
   selected: number;
 }
 
-/** The files mode's list: each path, the match marked in it. */
+/** The files mode's list: each file's name, then its folder, the match marked where it is. */
 export function FileResults({ query, found, selected }: FileResultsProps) {
   const files = useLens((state) => state.data.files);
   const wanted = query.trim().toLowerCase();
@@ -19,27 +20,37 @@ export function FileResults({ query, found, selected }: FileResultsProps) {
   return (
     <>
       {found.map((fileIndex, rowIndex) => {
-        const file = files[fileIndex];
+        const path = files[fileIndex].file;
+        const status = files[fileIndex].status;
+        const slash = path.lastIndexOf('/');
         // the match in the name when the name has it, else its first place in the path
-        const nameAt = file.file.lastIndexOf('/') + 1;
-        const inName = file.file.toLowerCase().indexOf(wanted, nameAt);
-        const at = inName !== -1 ? inName : file.file.toLowerCase().indexOf(wanted);
+        const inName = path.toLowerCase().indexOf(wanted, slash + 1);
+        const at = inName !== -1 ? inName : path.toLowerCase().indexOf(wanted);
+        const marked = (from: number, to: number) => {
+          const start = Math.max(from, Math.min(at, to));
+          const end = Math.max(start, Math.min(at + wanted.length, to));
+          return (
+            <>
+              {path.slice(from, start)}
+              {end > start && <span className='search-match'>{path.slice(start, end)}</span>}
+              {path.slice(end, to)}
+            </>
+          );
+        };
         return (
           <div
             key={fileIndex}
-            {...listRow(
-              rowIndex === selected,
-              'group/hit mx-2 flex cursor-pointer items-baseline gap-2 overflow-hidden rounded-md py-1 pr-3 pl-6 font-mono text-sm whitespace-pre',
-            )}
+            {...listRow(rowIndex === selected, HIT_ROW)}
             data-part='search-hit'
             data-path=''
             onClick={() => openFoundFile(fileIndex)}
           >
-            {file.status && <StatusLetter status={file.status} />}
-            <span className='overflow-hidden text-ellipsis text-muted group-data-selected/hit:text-text'>
-              {file.file.slice(0, at)}
-              <span className='font-bold text-accent'>{file.file.slice(at, at + wanted.length)}</span>
-              {file.file.slice(at + wanted.length)}
+            <span className='text-right'>{status && <StatusLetter status={fileStatus(status)} />}</span>
+            <span className='flex min-w-0 items-baseline gap-2 whitespace-nowrap'>
+              <span className='font-semibold text-text'>{marked(slash + 1, path.length)}</span>
+              <span className='min-w-0 overflow-hidden text-xs text-ellipsis text-faint'>
+                {marked(0, Math.max(0, slash))}
+              </span>
             </span>
           </div>
         );

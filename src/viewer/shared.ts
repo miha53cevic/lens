@@ -26,7 +26,7 @@ export function linesFromTokens(file: ViewFile): string[] {
 }
 
 /** The file's tokens, or its plain lines as uncolored tokens when there are none. */
-function fileTokens(file: ViewFile): ViewFile['tokens'] {
+export function fileTokens(file: ViewFile): ViewFile['tokens'] {
   return Array.isArray(file.tokens) && file.tokens.length > 0
     ? file.tokens
     : file.source.split('\n').map((line) => [[line, null]]);

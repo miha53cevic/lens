@@ -1,6 +1,8 @@
 import type { DeclarationKind } from '../../../cli-app/model.ts';
 import type { ViewerPayload } from '../../../cli-app/render/web/server.ts';
-import { isTestFile, memo, sourceLines } from '../../shared.ts';
+import { fileTokens, isTestFile, memo, sourceLines, type ViewFile } from '../../shared.ts';
+import { lineHtml } from '../../wordDiff.ts';
+import type { ViewerToken } from '../../../cli-app/render/highlight.ts';
 import { escapeRegExp } from '../../../cli-app/text.ts';
 
 export const SEARCH_LIMIT = 500;
@@ -98,3 +100,34 @@ export const findFiles = memo((query: string, files: ViewerPayload['files'], hid
   });
   return [...byName, ...byPath].slice(0, FILE_LIMIT);
 });
+
+/** How much of a hit's line shows before the match when the match sits far along it, and after it. */
+const BEFORE = 60;
+const AFTER = 160;
+
+/**
+ * A hit's line as highlighted HTML, the match in `.search-match`: from its first non-blank
+ * character, or from `BEFORE` characters ahead of a match far along the line (then after an …).
+ */
+export function hitHtml(file: ViewFile, hit: SearchHit): string {
+  const text = sourceLines(file)[hit.line - 1] ?? '';
+  const cut = hit.column > BEFORE + 20;
+  const from = cut ? hit.column - BEFORE : Math.min(hit.column, text.length - text.trimStart().length);
+  const to = hit.column + hit.length + AFTER;
+  const tokens = sliceTokens(fileTokens(file)[hit.line - 1] ?? [[text, null]], from, to);
+  const match = [[hit.column - from, hit.column - from + hit.length]] as const;
+  return (cut ? '…' : '') + lineHtml(tokens, match, 'search-match');
+}
+
+/** The tokens' text from `from` to `to` (characters of the line), each keeping its color and style. */
+function sliceTokens(tokens: ViewerToken[], from: number, to: number): ViewerToken[] {
+  const sliced: ViewerToken[] = [];
+  let offset = 0;
+  for (const [text, color, fontStyle] of tokens) {
+    const start = Math.max(from, offset);
+    const end = Math.min(to, offset + text.length);
+    if (start < end) sliced.push([text.slice(start - offset, end - offset), color, fontStyle]);
+    offset += text.length;
+  }
+  return sliced;
+}
