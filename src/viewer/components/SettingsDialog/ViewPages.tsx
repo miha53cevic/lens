@@ -5,6 +5,7 @@ import {
   setFullUnits,
   setHideTests,
   setHunksOnly,
+  setIgnoreWhitespace,
   setShowRemoved,
   setSideBySide,
   setThreshold,
@@ -45,6 +46,7 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     hunksOnly: state.hunksOnly,
     showRemoved: state.showRemoved,
     wordDiff: state.wordDiff,
+    ignoreWhitespace: state.ignoreWhitespace,
     split: isSplit(state),
     hideTests: state.hideTests,
     codeSize: state.codeSize,
@@ -180,6 +182,16 @@ export function ViewPages({ page }: { page: SettingsPage }) {
                   <SettingRow label='Word diff' htmlFor='word-diff' hint='the words a replaced line changed'>
                     <Kbd combo='d' />
                     <Switch id='word-diff' checked={view.wordDiff} onChange={setWordDiff} />
+                  </SettingRow>
+                )}
+                {view.diffMode && (
+                  <SettingRow
+                    label='Ignore whitespace'
+                    htmlFor='ignore-whitespace'
+                    hint='lines that only changed indentation or spacing show as unchanged'
+                  >
+                    <Kbd combo='i' />
+                    <Switch id='ignore-whitespace' checked={view.ignoreWhitespace} onChange={setIgnoreWhitespace} />
                   </SettingRow>
                 )}
                 {view.diffMode && (

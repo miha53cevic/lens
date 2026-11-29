@@ -14,6 +14,7 @@ import {
   setHideTests,
   setHunksOnly,
   setShowRemoved,
+  setIgnoreWhitespace,
   setSideBySide,
   setWordDiff,
   toggleFileViewed,
@@ -26,7 +27,7 @@ import { askOpenAndFocus, askToggle } from './ask/rail.ts';
 import { isDiffMode } from './shared.ts';
 
 /** The keys that also work on the Summary tab: the view settings' keys act on the open unit's code. */
-const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'l', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
+const SUMMARY_KEYS = ['?', ',', 'x', 'd', 'i', 'l', 's', 'r', 'e', 'c', 'h', 't', 'a', 'N', '\\'];
 /** Every key a shortcut takes, on either tab. */
 const SHORTCUT_KEYS = [...SUMMARY_KEYS, 'v', 'j', 'k', 'w', 'm', 'o', 'g', '/'];
 
@@ -130,6 +131,9 @@ export function onKeyDown(event: KeyboardEvent): void {
       break;
     case 'd':
       if (diffMode) setWordDiff(!state.wordDiff);
+      break;
+    case 'i':
+      if (diffMode) setIgnoreWhitespace(!state.ignoreWhitespace);
       break;
     case 'l':
       if (diffMode) setSideBySide(!state.sideBySide);

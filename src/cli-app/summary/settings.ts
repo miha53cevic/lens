@@ -30,6 +30,7 @@ const VIEW_SWITCHES = [
   'hunksOnly',
   'fullUnits',
   'wordDiff',
+  'ignoreWhitespace',
   'sideBySide',
   'navCollapsed',
   'askOpen',

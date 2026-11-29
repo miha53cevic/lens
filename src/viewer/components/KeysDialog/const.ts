@@ -62,6 +62,7 @@ export const KEY_GROUPS: KeyGroup[] = [
       { action: 'Hunks only', keys: ['h'] },
       { action: 'Removed lines', keys: ['x'] },
       { action: 'Word diff', keys: ['d'] },
+      { action: 'Ignore whitespace', keys: ['i'] },
       { action: 'Side by side', keys: ['l'] },
     ],
   },

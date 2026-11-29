@@ -165,6 +165,7 @@ export interface ViewSettings {
   hunksOnly?: boolean;
   fullUnits?: boolean;
   wordDiff?: boolean;
+  ignoreWhitespace?: boolean;
   sideBySide?: boolean;
   /** The fold level picked, with the config's level it was picked over: a new one in the config wins. null forgets it */
   foldLevel?: { level: number; base: number } | null;

@@ -17,6 +17,6 @@ export function UnitRuler({ unit }: { unit: Unit }) {
     };
   });
   const flagged = useMemo(() => (notes?.size ? new Map([...notes, ...concerns]) : concerns), [notes, concerns]);
-  const changedLines = useShownChanges(unit, plan);
+  const changedLines = useShownChanges(plan);
   return <OverviewRuler path={unit.displayFile} items={plan.items} changedLines={changedLines} flagged={flagged} />;
 }

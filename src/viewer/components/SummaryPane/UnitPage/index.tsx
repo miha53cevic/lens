@@ -18,6 +18,7 @@ import { UnitRuler } from './UnitRuler.tsx';
 import { Drawings } from '../Drawings/index.tsx';
 import { CheckoutFirst } from '../CheckoutFirst.tsx';
 import { runGoing } from '../../../model/status.ts';
+import { shownUnit } from '../../../model/plans.ts';
 import { AgentText } from '../../AgentText.tsx';
 import { SUMMARY_COLUMN } from '../const.ts';
 
@@ -25,7 +26,8 @@ import { SUMMARY_COLUMN } from '../const.ts';
 export function UnitPage({ unit }: { unit: Unit }) {
   /** The cite of the "what behaves differently" row under the pointer: its line is tinted in the code */
   const [hoveredCite, setHoveredCite] = useState<string | null>(null);
-  const { command, checkout, inCodeView, running } = useLens((state) => ({
+  const { command, checkout, inCodeView, running, shown } = useLens((state) => ({
+    shown: shownUnit(state, unit),
     running: runGoing(state) !== null,
     command: state.data.summary?.command ?? '',
     checkout: state.data.summary?.checkout ?? null,
@@ -89,8 +91,8 @@ export function UnitPage({ unit }: { unit: Unit }) {
         status={fileStatus(unit.status)}
         path={unit.displayFile}
         scope={unitLabel(unit)}
-        added={unit.changedLines.length}
-        removed={removedCount(unit.removals)}
+        added={shown.changedLines.length}
+        removed={removedCount(shown.removals)}
         tag={unit.formattingOnly ? 'formatting only' : undefined}
         part='unit-card'
         className=''

@@ -2,7 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { useLens } from '../../store.ts';
-import { activeFile, filePlan, isSplit, showsRemoved, splitRows } from '../../model/plans.ts';
+import { activeFile, filePlan, isSplit, showsRemoved, shownFile, splitRows } from '../../model/plans.ts';
 import { askSelLabels, tintsLeftHalf } from '../../ask/selection.ts';
 import { askSelection } from '../../model/askContext.ts';
 import { fileNotes } from '../../model/notes.ts';
@@ -31,7 +31,7 @@ export function FileCode() {
     split,
     landed,
   } = useLens((state) => {
-    const file = activeFile(state);
+    const file = shownFile(state, activeFile(state));
     return {
       file,
       plan: file ? filePlan(state, file) : null,

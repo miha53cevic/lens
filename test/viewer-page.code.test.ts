@@ -4,6 +4,7 @@
 
 import { test } from 'bun:test';
 import { codeFontHint } from '../src/viewer/codeFont.ts';
+import type { ViewerPayload } from '../src/cli-app/render/web/server.ts';
 import { fireEvent } from '@testing-library/dom';
 import assert from 'node:assert/strict';
 import {
@@ -308,6 +309,44 @@ pageTest('word diff (d, on by default) marks the words a replaced line changed, 
     ['and deleted = 0'],
   );
 });
+
+/** The payload with line 11 re-indented as well: removed and added again, only its whitespace changed. */
+function withReindentedLine(): ViewerPayload {
+  const files = payload.files.map((file) => {
+    if (!file.file.endsWith('orders.ts') || file.file.includes('test')) return file;
+    const block = { afterLine: 10, oldStart: 10, lines: ['\treturn rows.map( toOrder );'] };
+    const at = file.removals!.findIndex((removal) => removal.afterLine > block.afterLine);
+    const removals = [...file.removals!];
+    const removedTokens = [...file.removedTokens];
+    removals.splice(at, 0, block);
+    removedTokens.splice(at, 0, [[[block.lines[0], null]]]);
+    return { ...file, changedLines: [...file.changedLines!, 11].sort((a, b) => a - b), removals, removedTokens };
+  });
+  return { ...payload, files };
+}
+
+pageTest(
+  'ignore whitespace (i, off by default) shows a line that only changed its whitespace as unchanged',
+  async (page) => {
+    const reindented = () => $('#code .row[data-line="11"]').classList.contains('changed');
+    assert.equal($('#ignore-whitespace').getAttribute('aria-checked'), 'false', 'off by default');
+    assert.ok(reindented());
+    assert.ok(rows().includes('−10'), 'its old version shows removed');
+    assert.equal($('[data-part="code-head"] [data-part="counts"]').textContent, '+3−6');
+    await key('i');
+    assert.equal(reindented(), false, 'i: unchanged');
+    assert.equal(rows().includes('−10'), false, 'and its old version goes');
+    assert.equal($('[data-part="code-head"] [data-part="counts"]').textContent, '+2−5');
+    assert.ok($('#code .row[data-line="10"]').classList.contains('changed'), 'a real change stays one');
+    assert.equal($('#ignore-whitespace').getAttribute('aria-checked'), 'true', 'the Settings switch follows the key');
+    assert.deepEqual(postedView(page).at(-1), { ignoreWhitespace: true }, 'kept by the server');
+    await key('i');
+    assert.ok(reindented(), 'i again: changed');
+  },
+  {},
+  '',
+  withReindentedLine,
+);
 
 /** Side by side's rows: "10|11" old|new numbers, "−9|·" a removed line beside nothing, "R6" a fold, "⋯" a gap */
 

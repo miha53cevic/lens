@@ -39,7 +39,7 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
     };
   });
   const summary = unit.summary;
-  const changedLines = useShownChanges(unit, plan);
+  const changedLines = useShownChanges(plan);
   const pairs = useMemo(
     () => (split ? splitRows(plan.items, plan.file, changedLines) : null),
     [split, plan, changedLines],

@@ -18,6 +18,7 @@ import {
   unitSpans,
 } from '../rows.ts';
 import { currentUnit, summaryPage } from './summaryList.ts';
+import { ignoringWhitespace, unitIgnoringWhitespace } from '../whitespace.ts';
 
 /** "category|path:startLine" — a fold chip resets its category's one-by-one folds by the prefix. */
 export function regionKey(path: string, region: FoldRegion): string {
@@ -77,6 +78,17 @@ const buildFilePlan = memo(
   },
 );
 
+/** `file` as the code draws it: with Ignore whitespace, its whitespace-only changes are unchanged lines. */
+export function shownFile<File extends ViewFile | null>(state: Pick<LensState, 'ignoreWhitespace'>, file: File): File {
+  return state.ignoreWhitespace && file ? (ignoringWhitespace(file) as File) : file;
+}
+
+/** The unit as its code draws it (shownFile's, for a unit). */
+export function shownUnit(state: LensState, unit: ViewUnit): ViewUnit {
+  return state.ignoreWhitespace ? unitIgnoringWhitespace(unit, unitFile(state, unit)) : unit;
+}
+
+/** The plan for `file` as shownFile gives it. */
 export function filePlan(state: LensState, file: ViewFile): FilePlan {
   return buildFilePlan(file, state.hunksOnly, state.expandedGaps, showsRemoved(state));
 }
@@ -86,6 +98,9 @@ export function activeFile(state: LensState): ViewFile | null {
 }
 
 export interface UnitPlan {
+  /** The unit as drawn (shownUnit) */
+  unit: ViewUnit;
+  /** Its file as drawn (shownFile) */
   file: ViewFile | null;
   items: CodeItem[];
   gutter: number;
@@ -133,7 +148,7 @@ const buildUnitPlan = memo(
     const spans = file ? unitSpans(unit) : [];
     const items = planCode(spans, regions, removedAt);
     const around = fullUnits && file ? contextSpans(unit, file) : null;
-    if (!file || !around) return { file, items, gutter, full: false };
+    if (!file || !around) return { unit, file, items, gutter, full: false };
     // around the unit, the file's other removed lines: the unit's own show with it. By old line, not by
     // block: units split one removed block between them (units.ts), so a unit may own only part of one
     const own = new Set(unit.removals.flatMap((block) => block.lines.map((_, offset) => block.oldStart + offset)));
@@ -163,6 +178,7 @@ const buildUnitPlan = memo(
     };
     return {
       file,
+      unit,
       items: [...context('above', around.above), ...items, ...context('below', around.below)],
       gutter,
       full: true,
@@ -175,8 +191,8 @@ export function unitFile(state: LensState, unit: ViewUnit): ViewFile | null {
 }
 
 export function unitPlan(state: LensState, unit: ViewUnit): UnitPlan {
-  const file = unitFile(state, unit);
-  return buildUnitPlan(unit, file, state.expandedGaps, showsRemoved(state), state.fullUnits);
+  const file = shownFile(state, unitFile(state, unit));
+  return buildUnitPlan(shownUnit(state, unit), file, state.expandedGaps, showsRemoved(state), state.fullUnits);
 }
 
 // memoized, one per source: a selector gets the same array back while the code stays the same

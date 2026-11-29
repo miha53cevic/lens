@@ -38,7 +38,7 @@ export function setNavWidth(width: number): void {
   void saveView({ navWidth: width });
 }
 
-// The view settings: hunks only, full units, removed lines, word diff, side by side, hide tests, the fold level.
+// The view settings: hunks only, full units, removed lines, word diff, ignore whitespace, side by side, hide tests, the fold level.
 
 export function setHunksOnly(on: boolean): void {
   update({ hunksOnly: on, expandedGaps: new Set() }); // toggling starts fresh — no stale expansions
@@ -65,6 +65,11 @@ export function setShowRemoved(on: boolean): void {
 export function setWordDiff(on: boolean): void {
   update({ wordDiff: on });
   void saveView({ wordDiff: on });
+}
+
+export function setIgnoreWhitespace(on: boolean): void {
+  update({ ignoreWhitespace: on });
+  void saveView({ ignoreWhitespace: on });
 }
 
 export function setSideBySide(on: boolean): void {

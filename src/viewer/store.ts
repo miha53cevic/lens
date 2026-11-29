@@ -105,6 +105,8 @@ export interface LensState {
   fullUnits: boolean;
   /** Mark the words a replaced line changed (wordDiff.ts) */
   wordDiff: boolean;
+  /** Lines that changed only in whitespace show as unchanged (whitespace.ts) */
+  ignoreWhitespace: boolean;
   /** Diffs show old and new side by side (isSplit in model/plans.ts: a diff only) */
   sideBySide: boolean;
   /** The code's size in px, one of CODE_SIZES (codeSize.ts) */
@@ -229,6 +231,7 @@ function viewState(
   | 'hunksOnly'
   | 'fullUnits'
   | 'wordDiff'
+  | 'ignoreWhitespace'
   | 'sideBySide'
   | 'navCollapsed'
   | 'navWidth'
@@ -240,6 +243,7 @@ function viewState(
     hunksOnly: view.hunksOnly ?? state.hunksOnly,
     fullUnits: view.fullUnits ?? state.fullUnits,
     wordDiff: view.wordDiff ?? state.wordDiff,
+    ignoreWhitespace: view.ignoreWhitespace ?? state.ignoreWhitespace,
     sideBySide: view.sideBySide ?? state.sideBySide,
     navCollapsed: view.navCollapsed ?? state.navCollapsed,
     navWidth: within(view.navWidth, 160, 600) ?? state.navWidth,
@@ -274,6 +278,7 @@ const defaultState: LensState = {
   hunksOnly: true,
   fullUnits: false,
   wordDiff: true,
+  ignoreWhitespace: false,
   sideBySide: true,
   codeSize: loadCodeSize(),
   codeFont: loadCodeFont(),

@@ -16,6 +16,7 @@ import {
   type SplitItem,
 } from '../src/viewer/rows.ts';
 import { lineHtml, pairWordDiffs, splitAt, wordDiff } from '../src/viewer/wordDiff.ts';
+import { ignoringWhitespace, unitIgnoringWhitespace } from '../src/viewer/whitespace.ts';
 import { FONT_BOLD, FONT_ITALIC, FONT_STRIKETHROUGH, FONT_UNDERLINE } from '../src/cli-app/render/fontStyle.ts';
 import { railEntries } from '../src/viewer/model/steps.ts';
 import type { FileFoldModel, RemovedBlock } from '../src/cli-app/model.ts';
@@ -360,4 +361,51 @@ test("railEntries: a flow's cards to read on its steps, a done step's node where
     'and after the last card',
   );
   assert.deepEqual(entries(['b', 'c'], []), ['b', 'c'], 'one step present: no rail');
+});
+
+test('ignoringWhitespace: re-indented lines are unchanged, the rest of the change stays, removed lines keep their place', () => {
+  const source = [
+    'function retry(op) {',
+    '  if (op.idempotent) {',
+    '    for (let i = 0; i < 3; i++) {',
+    '      try { return op.run(); }',
+    '    }',
+    '  }',
+    '  return op.run();',
+    '}',
+  ].join('\n');
+  const file = {
+    file: 'retry.ts',
+    source,
+    lineCount: 8,
+    changedLines: [2, 3, 4, 5, 6, 7],
+    removals: [
+      {
+        afterLine: 1,
+        oldStart: 2,
+        lines: ['  for (let i = 0; i < 3; i++) {', '    try { return  op.run(); }', '  }', '  op.done();'],
+      },
+    ],
+    removedTokens: [[[['old 2', null]], [['old 3', null]], [['old 4', null]], [['old 5', null]]]],
+  } as unknown as Parameters<typeof ignoringWhitespace>[0];
+  const shown = ignoringWhitespace(file);
+  assert.deepEqual(shown.changedLines, [2, 6, 7], 'the if, its closing brace and the new return');
+  assert.deepEqual(
+    shown.removals,
+    [{ afterLine: 5, oldStart: 5, lines: ['  op.done();'] }],
+    'after the loop it followed',
+  );
+  assert.deepEqual(shown.removedTokens, [[[['old 5', null]]]], 'its tokens go with it');
+  assert.equal(ignoringWhitespace(file), shown, 'one object per file: the rows keep their caches');
+  const plain = { ...file, removals: [{ afterLine: 1, oldStart: 2, lines: ['  if (op.retry) {'] }] };
+  assert.equal(ignoringWhitespace(plain), plain, 'nothing whitespace-only: the file itself');
+
+  const unit = {
+    id: 'retry',
+    changedLines: [2, 3, 4, 5, 6, 7],
+    removals: [{ ...file.removals![0], anchor: 1 }],
+  } as unknown as ViewUnit;
+  const shownUnit = unitIgnoringWhitespace(unit, file);
+  assert.deepEqual(shownUnit.changedLines, [2, 6, 7]);
+  assert.deepEqual(shownUnit.removals, [{ afterLine: 5, oldStart: 5, lines: ['  op.done();'], anchor: 5 }]);
 });
