@@ -14,11 +14,11 @@ import { tipAttrs } from '../../../ui/Tip.tsx';
 import { countText, plural } from '../../../cli-app/text.ts';
 import { Results } from './Results.tsx';
 import { FileResults } from './FileResults.tsx';
-import { findFiles, findHits, type SearchHit } from './util.ts';
+import { findFiles, findHits, type FoundFile, type SearchHit } from './util.ts';
 
 // what the mode that isn't on finds: the same array each time, so the selector's answer stays equal
 const NO_HITS: SearchHit[] = [];
-const NO_FILES: number[] = [];
+const NO_FILES: FoundFile[] = [];
 
 export function SearchDialog() {
   const { search, hits, found, files } = useLens((state) => ({
@@ -51,9 +51,9 @@ export function SearchDialog() {
               moveSearchSelection(event.key === 'ArrowDown' ? 1 : -1, count);
               event.preventDefault();
             } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              if (search.files && found[search.selected] !== undefined) openFoundFile(found[search.selected]);
+              if (search.files && found[search.selected] !== undefined) openFoundFile(found[search.selected].fileIndex);
               else if (!search.files && hits[search.selected]) {
-                jumpToHit(hits[search.selected].fileIndex, hits[search.selected].line);
+                jumpToHit(hits[search.selected]);
               }
             }
           }}

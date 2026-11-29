@@ -2,6 +2,7 @@ import type { DeclarationKind } from '../../../cli-app/model.ts';
 import type { ViewerPayload } from '../../../cli-app/render/web/server.ts';
 import { fileTokens, isTestFile, memo, sourceLines, type ViewFile } from '../../shared.ts';
 import { lineHtml } from '../../wordDiff.ts';
+import { fuzzyPath } from '../../model/fuzzy.ts';
 import type { ViewerToken } from '../../../cli-app/render/highlight.ts';
 import { escapeRegExp } from '../../../cli-app/text.ts';
 
@@ -83,22 +84,29 @@ function findDefinitions(
   return hits;
 }
 
+/** A file files mode found: its index, and where the query's characters are in its path. */
+export interface FoundFile {
+  fileIndex: number;
+  positions: number[];
+}
+
 /**
- * The files whose path holds `query`, in any case, as the tree's filter matches them: those whose
- * name holds it first, then the rest, each in the files' order. Up to FILE_LIMIT.
+ * The files whose path holds the query's characters in order (fuzzyPath), the best matches first,
+ * equal ones in the files' order. Up to FILE_LIMIT.
  */
-export const findFiles = memo((query: string, files: ViewerPayload['files'], hideTests: boolean): number[] => {
-  const wanted = query.trim().toLowerCase();
-  if (wanted === '') return [];
-  const byName: number[] = [];
-  const byPath: number[] = [];
+export const findFiles = memo((query: string, files: ViewerPayload['files'], hideTests: boolean): FoundFile[] => {
+  if (query.trim() === '') return [];
+  const found: (FoundFile & { score: number })[] = [];
   files.forEach((file, fileIndex) => {
     if (hideTests && isTestFile(file.file)) return;
-    const path = file.file.toLowerCase();
-    if (!path.includes(wanted)) return;
-    (path.slice(path.lastIndexOf('/') + 1).includes(wanted) ? byName : byPath).push(fileIndex);
+    const match = fuzzyPath(query, file.file);
+    if (match) found.push({ fileIndex, positions: match.positions, score: match.score });
   });
-  return [...byName, ...byPath].slice(0, FILE_LIMIT);
+  // Array.prototype.sort is stable: equal scores keep the files' order
+  return found
+    .sort((a, b) => b.score - a.score)
+    .slice(0, FILE_LIMIT)
+    .map(({ fileIndex, positions }) => ({ fileIndex, positions }));
 });
 
 /** How much of a hit's line shows before the match when the match sits far along it, and after it. */

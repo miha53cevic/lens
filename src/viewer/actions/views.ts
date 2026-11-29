@@ -11,6 +11,7 @@ import { isBusy } from '../model/status.ts';
 import type { Watcher } from '../../ui/poll.ts';
 import { api, noteDone, reach, tracked } from './status.ts';
 import { measure } from './timings.ts';
+import { revealColumn } from './reveal.ts';
 
 function viewChange(state: LensState, view: View): Partial<LensState> {
   if (view === state.view) return {};
@@ -104,9 +105,15 @@ export const stampWatcher: Watcher = {
 
 /**
  * Show the target line in the code view: expand a hidden stretch or a fold covering it,
- * scroll it centered, and flash it.
+ * scroll it centered, and flash it. With `at` (0-based characters of the line), the code also
+ * scrolls sideways to them when they're out of sight.
  */
-export function jumpToLine(fileIndex: number, line: number, pinOrigin?: boolean): void {
+export function jumpToLine(
+  fileIndex: number,
+  line: number,
+  pinOrigin?: boolean,
+  at?: { column: number; length: number },
+): void {
   commit((state) => {
     // Pin the preview tab being read before a find-usages jump replaces it,
     // so the target opens beside it and the reader can come back.
@@ -128,7 +135,9 @@ export function jumpToLine(fileIndex: number, line: number, pinOrigin?: boolean)
     };
   });
   const row = document.querySelector<HTMLElement>('#code .row[data-line="' + line + '"]');
-  if (row) landOn(row, getState().data.files[fileIndex].file, 'N' + line);
+  if (!row) return;
+  landOn(row, getState().data.files[fileIndex].file, 'N' + line);
+  if (at) revealColumn(row, at.column, at.length);
 }
 
 /**

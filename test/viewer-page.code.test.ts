@@ -1011,3 +1011,24 @@ pageTest(
     ],
   }),
 );
+
+pageTest('a search hit far along its line scrolls the halves sideways to it (side by side, unwrapped)', async () => {
+  await key('l');
+  await key('z');
+  const rangeRect = Range.prototype.getBoundingClientRect;
+  const elementRect = Element.prototype.getBoundingClientRect;
+  // on screen: each half 400px wide, the match 1000px along its line
+  Range.prototype.getBoundingClientRect = () => ({ left: 1000, right: 1060, width: 60 }) as DOMRect;
+  Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 400, width: 400 }) as DOMRect;
+  try {
+    await key('p', { ctrlKey: true });
+    await type($('#search-input'), 'toOrder');
+    fireEvent.keyDown($('#search-input'), { key: 'Enter' });
+    await settle();
+    // a third of the way in
+    assert.equal(Math.round(parseFloat($('#code').style.getPropertyValue('--scroll-x'))), 867);
+  } finally {
+    Range.prototype.getBoundingClientRect = rangeRect;
+    Element.prototype.getBoundingClientRect = elementRect;
+  }
+});

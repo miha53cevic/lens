@@ -522,6 +522,12 @@ pageTest('⌘⇧P finds a file by its path, its name first; ↵ opens it, and �
     ['Morders.test.tssrc', 'Morders.tssrc'],
     "both names hold it: the files' order",
   );
+  await type($('#search-input'), 'ordtest');
+  assert.deepEqual(
+    $$('#search-results [data-path] .text-accent').map((mark) => mark.textContent),
+    ['ord', 'test'],
+    'fuzzy: the characters in order, each run marked',
+  );
   await type($('#search-input'), 'TEST');
   assert.deepEqual(
     $$('#search-results [data-path]').map((row) => row.textContent),

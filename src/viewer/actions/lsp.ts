@@ -157,7 +157,7 @@ export function onCodeClick(event: MouseEvent): void {
       if (!place) return noteDone('No definition found');
       const fileIndex = getState().data.files.findIndex((file) => file.file === place.file);
       if (fileIndex < 0) return noteDone('Defined outside this review', place.file + ':' + place.line);
-      jumpToLine(fileIndex, place.line, true);
+      jumpToLine(fileIndex, place.line, true, { column: place.character, length: 1 });
     },
   );
 }

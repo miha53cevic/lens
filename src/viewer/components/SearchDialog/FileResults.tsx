@@ -1,17 +1,18 @@
+import type { ReactNode } from 'react';
 import { useLens } from '../../store.ts';
 import { openFoundFile } from '../../actions/dialogs.ts';
 import { fileStatus, StatusLetter } from '../../../ui/FileStatus.tsx';
 import { listRow } from '../../../ui/ListRow.tsx';
-import { FILE_LIMIT } from './util.ts';
+import { FILE_LIMIT, type FoundFile } from './util.ts';
 import { HIT_ROW } from './GroupHead.tsx';
 
 interface FileResultsProps {
   query: string;
-  found: number[];
+  found: FoundFile[];
   selected: number;
 }
 
-/** The files mode's list: each file's name, then its folder, the match marked where it is. */
+/** The files mode's list: each file's name, then its folder, the query's characters marked where they matched. */
 export function FileResults({ query, found, selected }: FileResultsProps) {
   const files = useLens((state) => state.data.files);
   const wanted = query.trim().toLowerCase();
@@ -19,23 +20,32 @@ export function FileResults({ query, found, selected }: FileResultsProps) {
   if (found.length === 0) return <div className='no-match'>no files match</div>;
   return (
     <>
-      {found.map((fileIndex, rowIndex) => {
+      {found.map(({ fileIndex, positions }, rowIndex) => {
         const path = files[fileIndex].file;
         const status = files[fileIndex].status;
         const slash = path.lastIndexOf('/');
-        // the match in the name when the name has it, else its first place in the path
-        const inName = path.toLowerCase().indexOf(wanted, slash + 1);
-        const at = inName !== -1 ? inName : path.toLowerCase().indexOf(wanted);
+        const matched = new Set(positions);
+        // the path from `from` to `to`, each run of matched characters in one mark
         const marked = (from: number, to: number) => {
-          const start = Math.max(from, Math.min(at, to));
-          const end = Math.max(start, Math.min(at + wanted.length, to));
-          return (
-            <>
-              {path.slice(from, start)}
-              {end > start && <span className='search-match'>{path.slice(start, end)}</span>}
-              {path.slice(end, to)}
-            </>
-          );
+          const parts: ReactNode[] = [];
+          let start = from;
+          while (start < to) {
+            let end = start + 1;
+            while (end < to && matched.has(end) === matched.has(start)) end++;
+            const text = path.slice(start, end);
+            parts.push(
+              matched.has(start) ? (
+                // the accent, not a text hit's tinted box: fuzzy marks fall letters apart, and a box on each is noise
+                <span key={start} className='font-semibold text-accent'>
+                  {text}
+                </span>
+              ) : (
+                text
+              ),
+            );
+            start = end;
+          }
+          return parts;
         };
         return (
           <div

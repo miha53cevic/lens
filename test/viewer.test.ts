@@ -19,6 +19,8 @@ import { lineHtml, pairWordDiffs, splitAt, wordDiff } from '../src/viewer/wordDi
 import { ignoringWhitespace, unitIgnoringWhitespace } from '../src/viewer/whitespace.ts';
 import { FONT_BOLD, FONT_ITALIC, FONT_STRIKETHROUGH, FONT_UNDERLINE } from '../src/cli-app/render/fontStyle.ts';
 import { railEntries } from '../src/viewer/model/steps.ts';
+import { revealScroll } from '../src/viewer/model/reveal.ts';
+import { fuzzyPath } from '../src/viewer/model/fuzzy.ts';
 import type { FileFoldModel, RemovedBlock } from '../src/cli-app/model.ts';
 import type { ViewUnit } from '../src/cli-app/summary/view.ts';
 
@@ -408,4 +410,26 @@ test('ignoringWhitespace: re-indented lines are unchanged, the rest of the chang
   const shownUnit = unitIgnoringWhitespace(unit, file);
   assert.deepEqual(shownUnit.changedLines, [2, 6, 7]);
   assert.deepEqual(shownUnit.removals, [{ afterLine: 5, oldStart: 5, lines: ['  op.done();'], anchor: 5 }]);
+});
+
+test('revealScroll: a match in sight stays; one in sight from the start goes there; else it lands a third in', () => {
+  assert.equal(revealScroll(200, 260, 600, 100), 100, 'in sight: no scroll');
+  assert.equal(revealScroll(120, 180, 600, 300), 0, 'in sight from the line start');
+  assert.equal(revealScroll(1500, 1560, 600, 0), 1300, 'far along: a third of the way in');
+  assert.equal(revealScroll(590, 640, 600, 0), 390, 'against the right edge counts as out of sight');
+});
+
+test("fuzzyPath: the query's characters in order, a run and the file's name scoring higher", () => {
+  assert.deepEqual(fuzzyPath('fcode', 'src/viewer/components/CodePane/FileCode.tsx')?.positions, [31, 35, 36, 37, 38]);
+  assert.equal(fuzzyPath('xyz', 'src/viewer/shared.ts'), null, 'not all there');
+  assert.equal(fuzzyPath('  ', 'src/a.ts'), null, 'nothing typed');
+  assert.deepEqual(fuzzyPath('SH TS', 'src/viewer/shared.ts')?.positions, [11, 12, 18, 19], 'any case, spaces ignored');
+  const inName = fuzzyPath('orders', 'src/orders.ts')!.score;
+  const inFolder = fuzzyPath('orders', 'orders/index.ts')!.score;
+  const scattered = fuzzyPath('orders', 'src/other/de-rs.ts')!.score;
+  assert.ok(inName > inFolder, 'the name over a folder');
+  assert.ok(inFolder > scattered, 'a run over scattered characters');
+  const index = fuzzyPath('srchidx', 'src/viewer/components/SearchDialog/index.tsx')!.score;
+  const other = fuzzyPath('srchidx', 'src/viewer/components/SearchDialog/GroupHead.tsx')!.score;
+  assert.ok(index > other, "the query's tail in the name: index.tsx over GroupHead.tsx");
 });

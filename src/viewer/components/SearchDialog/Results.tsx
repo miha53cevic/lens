@@ -59,7 +59,7 @@ export function Results({ query, hits, selected }: ResultsProps) {
         key={hitIndex}
         {...listRow(hitIndex === selected, HIT_ROW)}
         data-part='search-hit'
-        onClick={() => jumpToHit(hit.fileIndex, hit.line)}
+        onClick={() => jumpToHit(hit)}
       >
         <span className='text-right font-mono text-xs text-faint'>{hit.line}</span>
         <span className='flex min-w-0 items-baseline gap-2'>

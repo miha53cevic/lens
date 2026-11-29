@@ -89,7 +89,7 @@ export function openFoundFile(fileIndex: number): void {
 }
 
 /** A search hit: the palette closes and the code view jumps to it. */
-export function jumpToHit(fileIndex: number, line: number): void {
+export function jumpToHit(hit: { fileIndex: number; line: number; column: number; length: number }): void {
   dialog('search-modal')?.close();
-  jumpToLine(fileIndex, line, getState().search.pinOrigin);
+  jumpToLine(hit.fileIndex, hit.line, getState().search.pinOrigin, hit);
 }
