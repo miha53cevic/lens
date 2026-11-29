@@ -21,6 +21,7 @@ import { StatusBar } from './StatusBar/index.tsx';
 import { CodeMenu } from './CodeMenu.tsx';
 import { LspHover } from './LspHover.tsx';
 import { cssPx } from '../../ui/zoom.ts';
+import { Ended } from './Ended.tsx';
 
 export function App() {
   const { ended, navVisible, askOpen } = useLens((state) => ({
@@ -28,7 +29,7 @@ export function App() {
     navVisible: navShown(state),
     askOpen: state.ask.open,
   }));
-  if (ended) return <div className='ended'>Session ended: the lens server has stopped. You can close this tab.</div>;
+  if (ended) return <Ended />;
 
   return (
     <>

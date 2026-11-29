@@ -147,13 +147,6 @@
     }
   }
 
-  .ended {
-    display: grid;
-    place-items: center;
-    height: var(--screen-h);
-    color: var(--muted);
-  }
-
   .empty {
     padding: var(--space-8);
     color: var(--muted);

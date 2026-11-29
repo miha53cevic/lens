@@ -5,7 +5,7 @@
 import type { ChromeColors, DiffColors } from '../src/cli-app/render/themeColors.ts';
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { fireEvent, within } from '@testing-library/dom';
+import { fireEvent } from '@testing-library/dom';
 import { renderPage, type ViewerPayload } from '../src/cli-app/render/web/server.ts';
 import { noticesThatFit } from '../src/ui/StatusBar.tsx';
 import {
@@ -617,8 +617,12 @@ pageTest('a danger menu item has its own hover and focus tints, not the neutral 
 pageTest('⏻ end stops the server and leaves a note', async (page) => {
   await click($('#end-session'));
   assert.ok(page.requests.some((request) => request.method === 'POST' && request.path === '/api/shutdown'));
-  // (screen binds to the document at import, before happy-dom is there)
-  assert.equal(within(document.body).getByText(/Session ended/).className, 'ended');
+  assert.equal($('[data-part="ended"] h1').textContent, 'Session ended');
+  assert.match(
+    $('[data-part="ended"]').textContent!,
+    /notes are saved: run lens here again/,
+    'what was kept, how to come back',
+  );
 });
 
 pageTest(
