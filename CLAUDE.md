@@ -1,7 +1,7 @@
 # lens — notes for Claude
 
 - Don't use Claude's memory feature for this project. Durable guidance goes in this file.
-- [README.md](README.md) is for users and stays as short as it can: what lens does, install, use, the commands, the config fields. No internals, walkthroughs or keys (`?` lists them). Update it in the same change as a command, flag, major feature, fold category or config field.
+- [README.md](README.md) is for users and stays as short as it can: what lens does, install, use, the commands, the config fields. No internals, walkthroughs or keys (`?` lists them). Update it in the same change as a command, flag, major feature, fold category or config field. Experimental features (Settings → Experimental) stay out of it until they graduate.
 
 ## Running and testing
 

@@ -26,38 +26,38 @@ questions as you read. lens needs no API key: your agent does the writing.
 
 ## Install
 
-**macOS** (Apple silicon): this puts the latest release's `Lens.app` in `/Applications` (or `~/Applications`), and
-running it again updates it.
+### macOS (Apple silicon)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/miha53cevic/lens/main/install.sh | sh
 ```
 
-To update, **App → Check for updates** downloads the newer release and restarts lens (the `lens` command
-updates with it).
+### From source
 
-**From source** (needs [Bun](https://bun.com) 1.4+ and git): `bun install`, then `bun run app`.
+Needs [Bun](https://bun.com) 1.4+ and git.
 
-Then in the app, **App** (the plug in the tab strip) installs the `lens` command and the agent skills (into
-`~/.claude/skills` and the shared `~/.agents/skills`).
+```bash
+bun install
+bun run app
+```
+
+Then in the app, **App** (the plug in the tab strip) installs the `lens` command and the agent skills.
 
 ## Use it
 
-Open the app, pick a repository and what to review (your changes, a branch, some commits, or a PR). Then ask
-your agent for the summary:
+1. Open the app and pick a repository and what to review: your changes, a branch, some commits, or a PR.
+2. Read the **Code** tab: the noise is folded, the behavior is left.
+3. For the **Summary**, ask your agent in the same repository:
 
-```bash
-/lens-review
-```
+   ```
+   /lens-review
+   ```
 
-Or pick an **Agent** (Settings → Experimental): lens runs it itself (today Claude Code, `claude -p`) to write
-the summary and answer your questions. The App page's **Integrations** show whether it's installed and logged in (and git); **Agent running**
-in the status bar lists its runs, each with a Stop.
+4. To **Ask** about the code, type your question in lens and have your agent answer it:
 
-A summary is written from the checked-out code. For commits or a branch that aren't checked out, **Review in a
-worktree** makes one under `.lens/worktrees/` and opens the review there; `lens clear` removes them.
-
-Press `?` in lens for every key.
+   ```
+   /lens-ask
+   ```
 
 ## Command line
 
@@ -66,13 +66,12 @@ Press `?` in lens for every key.
 | `lens diff` | your uncommitted changes (`--staged`, or any `git diff` arguments) |
 | `lens pr 123` | a GitHub PR (no API token needed) |
 | `lens <path>` | files or folders, folded |
-| `lens info` | what could be reviewed here: the branch, its changes, the PR remote (`--integrations`: whether git, the agent and the PR CLI are ready; `--prs`: the open PRs, from the PR CLI) |
+| `lens info` | what could be reviewed here: the branch, its changes, the PR remote |
 | `lens config` | the config in effect, and where each value comes from |
 | `lens clear` | what lens has saved, and clearing it |
-| `lens timings` | how long lens's steps took (send `~/.lens/timings.jsonl` when it's slow) |
+| `lens timings` | how long lens's steps took |
 
-Flags: `--port <n>`, `--no-open`, `--summary`, `--fold-level <n>`, `--theme <name>`, `--version`, and `--stop-with-stdin`
-(what the app passes: lens stops when its stdin closes).
+Flags: `--port <n>`, `--no-open`, `--summary`, `--fold-level <n>`, `--theme <name>`, `--version`.
 
 ## Configuration
 
@@ -99,12 +98,9 @@ Add a `.lens.json` to your repository; it merges over [lens's defaults](lens.def
 | `theme` | the starting code theme: `"andromeda-italic"` (the default, [Andromeda](https://github.com/EliverLara/Andromeda) Italic, MIT) or any [Shiki theme](https://shiki.style/themes) |
 | `buildPreviews` | the summary includes UI previews and run-time diagrams (default `true`) |
 | `selfChecks` | the summary includes questions to check yourself (default `false`) |
-| `typescriptLsp` | TypeScript hover and go-to-definition, by the TypeScript 7 lens ships with (default `false`) |
 | `timings` | record how long lens's steps take (default `true`) |
-| `prCli` | the CLI lens asks about a pull request (its base, its title, the open ones for the app's picker): `"gh"` (GitHub CLI, installed and logged in), or `null` for git alone (default `null`) |
-| `agent` | the agent lens runs itself for the summary and Ask: `"claude"` (Claude Code, installed and logged in), or `null` for your own through the skills (default `null`) |
 
-The last six are also switches in Settings, which win over the file. Folding works on
+The last three are also switches in Settings, which win over the file. Folding works on
 TypeScript and JavaScript; other files get diff markers and syntax colors.
 
 ## Development
