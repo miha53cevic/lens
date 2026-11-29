@@ -121,6 +121,7 @@ payload.renamed: array
 payload.review: string
 payload.selfChecks: boolean
 payload.settingsFile: string
+payload.special: array
 payload.summary.checkout: null
 payload.summary.checks: array
 payload.summary.cli: string

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import type { FileFoldModel, LensConfig } from '../../model.ts';
+import type { ModeChange, SpecialChange } from '../../git.ts';
 import { findConfigPath, type ConfigProblem } from '../../config.ts';
 import type { SummaryView } from '../../summary/view.ts';
 import { removeServerInfo, writeServerInfo } from '../../ask/discovery.ts';
@@ -65,6 +66,8 @@ export type ViewerFile = FileFoldModel & {
   source: string;
   /** The new side's git blob when that's what's shown (PR, ref ranges) — the working tree may differ */
   blob?: string;
+  /** Its mode changed too: the code card says so */
+  mode?: ModeChange;
 };
 
 export interface ViewerInput {
@@ -82,6 +85,8 @@ export interface ViewerInput {
   renamed: { from: string; to: string }[];
   /** Changed binary files (an image, a font) — listed with their status, nothing of theirs to show */
   binary: { file: string; status: 'added' | 'modified' | 'deleted' }[];
+  /** Mode-only changes, links and submodules — listed with what changed, no text to show */
+  special: SpecialChange[];
   /** The effective merged config, shown in the viewer's settings modal */
   config: LensConfig;
   configSource: string | null;

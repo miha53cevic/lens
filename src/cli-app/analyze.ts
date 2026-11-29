@@ -120,7 +120,12 @@ async function analyzeWith(
     if (target.changedLines) fileModel.changedLines = target.changedLines;
     if (target.status) fileModel.status = target.status;
     if (target.removals?.length) fileModel.removals = target.removals;
-    files.push({ ...fileModel, source, ...(target.newBlob ? { blob: target.newBlob } : {}) });
+    files.push({
+      ...fileModel,
+      source,
+      ...(target.newBlob ? { blob: target.newBlob } : {}),
+      ...(target.mode ? { mode: target.mode } : {}),
+    });
   }
   record(
     'cli',
@@ -195,6 +200,7 @@ async function analyzeWith(
     excluded: diff ? diff.excluded : [],
     renamed: diff ? diff.renamed.map((r) => ({ from: shown(r.from), to: shown(r.to) })) : [],
     binary: diff ? diff.binary.map((b) => ({ file: shown(b.file), status: b.status })) : [],
+    special: diff ? diff.special.map((change) => ({ ...change, file: shown(change.file) })) : [],
     config,
     configSource: findConfigPath(cwd),
     // read again from the file: the analysis may run on a config that isn't it (a flag over it, a test's)

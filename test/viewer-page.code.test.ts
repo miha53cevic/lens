@@ -974,3 +974,29 @@ pageTest(
   },
   { editor: 'vscode' },
 );
+
+pageTest(
+  'a mode, a link or a submodule is listed in the tree with what changed; a mode with edits tags the code card',
+  async () => {
+    const row = (name: string) =>
+      $$('#tree [data-part="file"]').find((file) =>
+        file.querySelector('[data-part="fname"]')!.textContent!.startsWith(name),
+      )!;
+    assert.equal(row('deploy.sh').querySelector('[data-part="kind"]')!.textContent, 'mode 644 → 755');
+    assert.equal(row('config.json').querySelector('[data-part="kind"]')!.textContent, 'symlink → a.json now → b.json');
+    assert.ok((row('config.json') as HTMLButtonElement).disabled, 'nothing of it to open');
+    assert.equal($('[data-part="code-head"] [data-part="tag"]').textContent, 'mode 644 → 755');
+  },
+  {},
+  '',
+  () => ({
+    ...payload,
+    files: payload.files.map((file) =>
+      file.file === 'src/orders.ts' ? { ...file, mode: { from: '644', to: '755' } } : file,
+    ),
+    special: [
+      { file: 'scripts/deploy.sh', status: 'modified', kind: 'mode', detail: '644 → 755' },
+      { file: 'config.json', status: 'modified', kind: 'symlink', detail: '→ a.json now → b.json' },
+    ],
+  }),
+);

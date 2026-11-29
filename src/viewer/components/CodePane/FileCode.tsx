@@ -77,7 +77,7 @@ export function FileCode() {
         {fileCount > 0
           ? 'No file open: pick one from the tree.'
           : listedOnly > 0
-            ? 'Nothing to analyze: this diff only renamed, deleted or excluded files, or changed binary ones (see the tree).'
+            ? 'Nothing to analyze: this diff only renamed, deleted or excluded files, or changed binary ones, links, submodules or modes (see the tree).'
             : // a refresh after the changes were undone: lens opens no empty diff, but one can become empty
               'Nothing changed yet. When there is, the status bar offers a refresh.'}
       </div>
@@ -99,6 +99,7 @@ export function FileCode() {
       path={file.file}
       added={file.changedLines?.length ?? 0}
       removed={removedCount(file.removals || [])}
+      tag={file.mode ? 'mode ' + file.mode.from + ' → ' + file.mode.to : undefined}
       notice={
         file.parseError && (
           <>

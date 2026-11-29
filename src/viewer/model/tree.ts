@@ -12,11 +12,13 @@ export type TreeStatus = 'added' | 'modified' | 'deleted' | 'excluded' | 'rename
 export interface TreeFile {
   path: string;
   name: string;
-  /** null: listed, but the viewer can't open it (deleted, excluded, renamed, binary) */
+  /** null: listed, but the viewer can't open it (deleted, excluded, renamed, binary, a link, a submodule, a mode) */
   index: number | null;
   status: TreeStatus | null;
   /** A binary file: it has its status, and no text to show */
   binary?: boolean;
+  /** What it is and what changed, when that isn't text: "symlink → ../config.json", "mode 644 → 755" */
+  special?: string;
   renamedFrom?: string;
 }
 
@@ -44,12 +46,14 @@ const buildTree = memo(
     const shown = (path: string) => visible(path) && (filter === '' || path.toLowerCase().includes(filter));
     const renamed = data.renamed || [];
     const binary = data.binary || [];
+    const special = data.special || [];
     const paths = [
       ...data.files.map((file) => file.file),
       ...(data.deleted || []),
       ...(data.excluded || []),
       ...renamed.map((rename) => rename.to),
       ...binary.map((file) => file.file),
+      ...special.map((change) => change.file),
     ];
 
     const entries: Omit<TreeFile, 'name'>[] = data.files
@@ -63,6 +67,14 @@ const buildTree = memo(
 
     for (const file of binary.filter((candidate) => shown(candidate.file))) {
       entries.push({ path: file.file, index: null, status: file.status, binary: true });
+    }
+    for (const change of special.filter((candidate) => shown(candidate.file))) {
+      entries.push({
+        path: change.file,
+        index: null,
+        status: change.status,
+        special: change.kind + ' ' + change.detail,
+      });
     }
 
     const root: TreeDir = { name: '', dirs: new Map(), files: [] };

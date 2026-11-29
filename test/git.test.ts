@@ -1,7 +1,17 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, utimesSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { toPosix } from '../src/cli-app/paths.ts';
@@ -176,7 +186,14 @@ test('parseRawEntries keeps old-side SHAs, including deletions', () => {
   assert.equal(byPath.get('src/worktree.ts')?.newSha, null); // working tree
   assert.equal(byPath.get('new-name.ts')?.oldSha, SHA_A);
   assert.equal(byPath.get('vendor/submodule')?.oldSha, null);
-  assert.deepEqual(byPath.get('src/gone.ts'), { path: 'src/gone.ts', oldSha: SHA_C, newSha: null, status: 'D' });
+  assert.deepEqual(byPath.get('src/gone.ts'), {
+    path: 'src/gone.ts',
+    oldSha: SHA_C,
+    newSha: null,
+    status: 'D',
+    modes: ['100644', '000000'],
+    shas: [SHA_C, ZEROS],
+  });
 });
 
 test('parseRawEntries handles an empty diff', () => {
@@ -546,3 +563,60 @@ test("revisions are read in one lookup: a name git doesn't know, or on two lines
     rmSync(outside, { recursive: true, force: true });
   }
 });
+
+// file modes and links are a Unix filesystem's
+test.skipIf(process.platform === 'win32')(
+  'gitDiffTargets: a mode, a link and a submodule are listed as what changed; a mode with edits tags the file',
+  () => {
+    withRepo((dir, git) => {
+      writeFileSync(join(dir, 'deploy.sh'), 'echo hi\n');
+      writeFileSync(join(dir, 'run.sh'), 'echo run\n');
+      writeFileSync(join(dir, 'a.json'), '{}\n');
+      writeFileSync(join(dir, 'b.json'), '[]\n');
+      symlinkSync('a.json', join(dir, 'config.json'));
+      git('add', '-A');
+      git('commit', '-qm', 'base');
+      const base = git('rev-parse', 'HEAD').trim();
+      git('update-index', '--add', '--cacheinfo', '160000,' + base + ',vendor/lib');
+      git('commit', '-qm', 'a submodule');
+      const pinned = git('rev-parse', 'HEAD').trim();
+
+      chmodSync(join(dir, 'deploy.sh'), 0o755);
+      chmodSync(join(dir, 'run.sh'), 0o755);
+      writeFileSync(join(dir, 'run.sh'), 'echo run fast\n');
+      unlinkSync(join(dir, 'config.json'));
+      symlinkSync('b.json', join(dir, 'config.json'));
+      symlinkSync('a.json', join(dir, 'latest.json'));
+      const unstaged = gitDiffTargets([], dir).special.find((change) => change.file.endsWith('/config.json'));
+      assert.equal(unstaged?.detail, '→ a.json now → b.json', "the working tree's side read from the link itself");
+      git('add', '-A');
+      // a gitlink with no checkout: `add -A` would take it out, so it's staged after
+      git('update-index', '--add', '--cacheinfo', '160000,' + pinned + ',vendor/lib');
+
+      const result = gitDiffTargets(['--cached'], dir);
+      const name = (file: string) => file.replace(/^.*\/lens-git-[^/]+\//, '');
+      assert.deepEqual(
+        result.targets.map((target) => [name(target.file), target.mode]),
+        [['run.sh', { from: '644', to: '755' }]],
+        'only the edited script has code to show, and says its mode changed',
+      );
+      assert.deepEqual(
+        result.special
+          .map((change) => ({ ...change, file: name(change.file) }))
+          .sort((a, b) => a.file.localeCompare(b.file)),
+        [
+          { file: 'config.json', status: 'modified', kind: 'symlink', detail: '→ a.json now → b.json' },
+          { file: 'deploy.sh', status: 'modified', kind: 'mode', detail: '644 → 755' },
+          { file: 'latest.json', status: 'added', kind: 'symlink', detail: '→ a.json' },
+          {
+            file: 'vendor/lib',
+            status: 'modified',
+            kind: 'submodule',
+            detail: base.slice(0, 7) + ' → ' + pinned.slice(0, 7),
+          },
+        ],
+      );
+      assert.deepEqual(result.deleted, []);
+    });
+  },
+);

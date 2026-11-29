@@ -1,7 +1,7 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { isAbsolute, join, resolve } from 'node:path';
-import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readlinkSync, readSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import type { DiffStatus, RemovedBlock } from './model.ts';
@@ -18,6 +18,26 @@ export interface DiffTarget {
   newBlob?: string;
   /** Old-side blob SHA; absent for added files */
   oldBlob?: string;
+  /** Its file mode changed too (git's, without the file type: "644" → "755") */
+  mode?: ModeChange;
+}
+
+export interface ModeChange {
+  from: string;
+  to: string;
+}
+
+/**
+ * A change git records that isn't lines of text, for a path with no code to show: a mode that
+ * changed alone, a symbolic link, a submodule. Listed, with what changed in words.
+ */
+export interface SpecialChange {
+  /** Absolute path */
+  file: string;
+  status: DiffStatus | 'deleted';
+  kind: 'mode' | 'symlink' | 'submodule';
+  /** What changed: "644 → 755", "→ ../shared/config.json", "a1b2c3d → e4f5a6b" */
+  detail: string;
 }
 
 /** A changed file git calls binary: listed in the review, with nothing to show. */
@@ -44,6 +64,8 @@ export interface DiffResult {
   deletedBlobs: Map<string, string>;
   /** Changed binary files: their diffs carry no hunks, so they are in none of the lists above */
   binary: BinaryFile[];
+  /** Mode-only changes, links and submodules: in none of the lists above either */
+  special: SpecialChange[];
 }
 
 export interface ParsedDiffFile {
@@ -164,6 +186,10 @@ export interface RawEntry {
   /** New-side blob SHA, null for the working tree, deletions and submodules */
   newSha: string | null;
   status: string;
+  /** git's modes, old and new side ("100644", "120000" a link, "160000" a submodule, "000000" none) */
+  modes: [string, string];
+  /** The SHAs as git printed them (a submodule's are commits), old and new side */
+  shas: [string, string];
 }
 
 /** Parses `git diff --raw -z --no-abbrev` output into one entry per changed path. */
@@ -182,7 +208,15 @@ export function parseRawEntries(output: string): RawEntry[] {
     const pathCount = status.startsWith('R') || status.startsWith('C') ? 2 : 1;
     const path = tokens[i + pathCount]; // renames/copies: the NEW path is the second one
     i += pathCount;
-    if (path) entries.push({ path, oldSha: blob(srcSha, srcMode), newSha: blob(dstSha, dstMode), status });
+    if (path)
+      entries.push({
+        path,
+        oldSha: blob(srcSha, srcMode),
+        newSha: blob(dstSha, dstMode),
+        status,
+        modes: [srcMode, dstMode],
+        shas: [srcSha, dstSha],
+      });
   }
   return entries;
 }
@@ -584,6 +618,58 @@ function untrackedTargets(
   return { targets, binary };
 }
 
+const LINK = '120000';
+const SUBMODULE = '160000';
+const NO_MODE = '000000';
+const isZero = (sha: string) => /^0+$/.test(sha);
+
+/**
+ * What `entries` change that isn't text, by path: a link's target, a submodule's commit, a file's
+ * mode. `linkTarget` reads a link's target (its blob's text, or from disk for the working tree).
+ */
+export function specialChanges(
+  entries: RawEntry[],
+  linkTarget: (entry: RawEntry, side: 'old' | 'new') => string | null,
+): Map<string, { kind: SpecialChange['kind']; status: SpecialChange['status']; detail: string } | ModeChange> {
+  const changes = new Map<
+    string,
+    { kind: SpecialChange['kind']; status: SpecialChange['status']; detail: string } | ModeChange
+  >();
+  for (const entry of entries) {
+    const [oldMode, newMode] = entry.modes;
+    const status: SpecialChange['status'] =
+      oldMode === NO_MODE ? 'added' : newMode === NO_MODE ? 'deleted' : 'modified';
+    if (oldMode === SUBMODULE || newMode === SUBMODULE) {
+      const [oldCommit, newCommit] = entry.shas.map((sha) => (isZero(sha) ? null : sha.slice(0, 7)));
+      const detail =
+        status === 'added'
+          ? 'at ' + newCommit
+          : status === 'deleted'
+            ? 'was at ' + oldCommit
+            : // the working tree's side of a submodule is its checkout: git names no commit for it
+              newCommit === null || newCommit === oldCommit
+              ? 'changed inside'
+              : oldCommit + ' → ' + newCommit;
+      changes.set(entry.path, { kind: 'submodule', status, detail });
+    } else if (oldMode === LINK || newMode === LINK) {
+      const target = (side: 'old' | 'new') => '→ ' + (linkTarget(entry, side) ?? '?');
+      const detail =
+        newMode === LINK && oldMode === LINK
+          ? target('old') + ' now ' + target('new')
+          : newMode === LINK
+            ? target('new') + (status === 'modified' ? ', was a file' : '')
+            : status === 'deleted'
+              ? 'was ' + target('old')
+              : 'now a file, was a link';
+      // a link that became a file has text of its own to show: its mode says the rest
+      if (newMode === LINK || status === 'deleted') changes.set(entry.path, { kind: 'symlink', status, detail });
+    } else if (oldMode !== newMode && status === 'modified') {
+      changes.set(entry.path, { from: oldMode.slice(-3), to: newMode.slice(-3) });
+    }
+  }
+  return changes;
+}
+
 /**
  * Runs `git diff --unified=0` with the given passthrough args and returns the
  * supported changed files (with status and line numbers) plus deleted files.
@@ -632,6 +718,30 @@ export function gitDiffTargets(gitArgs: string[], cwd: string): DiffResult {
   const abs = (p: string) => toPosix(isAbsolute(p) ? p : join(root, p));
   const untracked = untrackedTargets(pathspecs, cwd, root);
   const rawStatus = new Map(rawEntries.map((entry) => [entry.path, entry.status]));
+  const entryByPath = new Map(rawEntries.map((entry) => [entry.path, entry]));
+  const links = rawEntries.flatMap((entry) =>
+    [entry.oldSha, entry.newSha].filter((sha): sha is string => !!sha && entry.modes.includes(LINK)),
+  );
+  const linkBlobs = links.length > 0 ? readBlobs(links, cwd) : new Map<string, string>();
+  const special = specialChanges(rawEntries, (entry, side) => {
+    const sha = side === 'old' ? entry.oldSha : entry.newSha;
+    if (sha) return linkBlobs.get(sha) ?? null;
+    try {
+      return side === 'new' ? readlinkSync(abs(entry.path)) : null;
+    } catch {
+      return null;
+    }
+  });
+  const modeOf = (path: string) => {
+    const change = special.get(path);
+    return change && 'from' in change ? change : undefined;
+  };
+  // a link or a submodule shows as what it is, never as the text of the file a link points at
+  const isSpecial = (path: string) => {
+    const modes: string[] = entryByPath.get(path)?.modes ?? [];
+    return modes.includes(LINK) || modes.includes(SUBMODULE);
+  };
+  const withCode = new Set(parsed.files.filter((f) => !isSpecial(f.path)).map((f) => f.path));
   const binaryStatus = (path: string): BinaryFile['status'] => {
     const status = rawStatus.get(path) ?? 'M';
     return status.startsWith('A') ? 'added' : status.startsWith('D') ? 'deleted' : 'modified';
@@ -642,6 +752,7 @@ export function gitDiffTargets(gitArgs: string[], cwd: string): DiffResult {
     root,
     targets: [
       ...parsed.files
+        .filter((f) => withCode.has(f.path))
         .map((f) => ({
           file: abs(f.path),
           changedLines: f.changedLines,
@@ -649,6 +760,7 @@ export function gitDiffTargets(gitArgs: string[], cwd: string): DiffResult {
           removals: f.removals,
           newBlob: newBlobs.get(f.path),
           oldBlob: oldBlobs.get(f.path),
+          ...(modeOf(f.path) ? { mode: modeOf(f.path) } : {}),
         }))
         // No blob means the new side is the working tree; a file gone from disk
         // too has nothing to show (e.g. deleted since the diff was staged), and
@@ -660,9 +772,26 @@ export function gitDiffTargets(gitArgs: string[], cwd: string): DiffResult {
       ...parseBinaryPaths(numstat).map((path) => ({ file: abs(path), status: binaryStatus(path) })),
       ...untracked.binary,
     ],
-    deleted: parsed.deleted.map(abs),
+    special: [...special].flatMap(([path, change]) => {
+      // a mode that changed with the text is the code card's to say
+      if ('from' in change)
+        return withCode.has(path)
+          ? []
+          : [
+              {
+                file: abs(path),
+                status: 'modified' as const,
+                kind: 'mode' as const,
+                detail: change.from + ' → ' + change.to,
+              },
+            ];
+      return [{ file: abs(path), ...change }];
+    }),
+    deleted: parsed.deleted.filter((path) => !isSpecial(path)).map(abs),
     renamed: parsed.renamed.map((r) => ({ from: abs(r.from), to: abs(r.to) })),
-    deletedBlobs: new Map(parsed.deleted.filter((p) => oldBlobs.has(p)).map((p) => [abs(p), oldBlobs.get(p)!])),
+    deletedBlobs: new Map(
+      parsed.deleted.filter((p) => oldBlobs.has(p) && !isSpecial(p)).map((p) => [abs(p), oldBlobs.get(p)!]),
+    ),
   };
 }
 

@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { gitDiffTargets, readBlobs, runGit, type BinaryFile, type DiffTarget, type RenamedFile } from '../git.ts';
+import {
+  gitDiffTargets,
+  readBlobs,
+  runGit,
+  type BinaryFile,
+  type DiffTarget,
+  type RenamedFile,
+  type SpecialChange,
+} from '../git.ts';
 import { resolvePr } from '../pr.ts';
 import { prCli } from '../prcli/index.ts';
 import { prCliOn } from './settings.ts';
@@ -34,6 +42,8 @@ export interface LoadedDiff {
   renamed: RenamedFile[];
   /** Changed binary files (absolute paths), the excluded ones already dropped: listed, never read */
   binary: BinaryFile[];
+  /** Mode-only changes, links and submodules (absolute paths), the excluded ones dropped: listed, never read */
+  special: SpecialChange[];
 }
 
 /**
@@ -78,6 +88,14 @@ export async function loadDiff(
     }
     return true;
   });
+  const special = result.special.filter((change) => {
+    const display = relPath(cwd, change.file);
+    if (matchesAny(display, excludeRegexes)) {
+      excluded.push(display);
+      return false;
+    }
+    return true;
+  });
   const deletedShown = result.deleted.filter((abs) => !matchesAny(relPath(cwd, abs), excludeRegexes));
   // Every blob in one read, a git process or two however many files: the new side (from git for ref
   // diffs, from disk for the working tree), and the old side the summary's units are cut from.
@@ -112,6 +130,7 @@ export async function loadDiff(
     oldTexts,
     renamed: result.renamed,
     binary,
+    special,
   };
 }
 

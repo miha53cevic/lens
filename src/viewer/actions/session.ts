@@ -68,6 +68,7 @@ function contentKeys(data: ViewerPayload): Map<string, string> {
   // a binary's content isn't read: its row says only that it changed, and how
   for (const file of data.binary || []) keys.set(file.file, 'binary ' + file.status);
   for (const rename of data.renamed || []) keys.set(rename.to, 'renamed from ' + rename.from);
+  for (const change of data.special || []) keys.set(change.file, change.kind + ' ' + change.detail);
   return keys;
 }
 

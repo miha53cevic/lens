@@ -28,6 +28,7 @@ export function FileRow({ entry, depth, context }: { entry: TreeFile; depth: num
   // since viewed; else the path, while the name is cut off
   const adds = [
     entry.status === 'renamed' && RENAMED_FROM + entry.renamedFrom,
+    entry.special,
     entry.status === 'excluded' && EXCLUDED_TIP,
     changed && CHANGED_SINCE_VIEWED,
   ].filter(Boolean);
@@ -37,7 +38,7 @@ export function FileRow({ entry, depth, context }: { entry: TreeFile; depth: num
       selected={active}
       data-part='file'
       data-status={entry.status}
-      data-binary={entry.binary ? '' : undefined}
+      data-binary={entry.binary || entry.special ? '' : undefined}
       data-active={active || undefined}
       data-viewed={viewed || undefined}
       className='group/file flex h-control-xs w-full items-center gap-1 rounded-none pr-3 font-mono text-sm text-muted data-selected:shadow-[inset_0_0_0_1px_var(--selected-ring)] data-binary:opacity-60 data-[status=excluded]:opacity-60 disabled:cursor-default disabled:opacity-100 data-binary:disabled:opacity-60 data-[status=excluded]:disabled:opacity-60'
@@ -59,9 +60,9 @@ export function FileRow({ entry, depth, context }: { entry: TreeFile; depth: num
         className='min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap group-data-viewed/file:opacity-55 group-data-[status=deleted]/file:line-through group-data-[status=deleted]/file:decoration-del group-data-[status=excluded]/file:italic'
       >
         <FilterMatch name={entry.name} filter={context.filter} />
-        {entry.binary && (
+        {(entry.binary || entry.special) && (
           <span data-part='kind' className='ml-2 font-sans text-xs text-faint'>
-            binary
+            {entry.special ?? 'binary'}
           </span>
         )}
       </span>

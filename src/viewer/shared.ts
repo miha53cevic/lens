@@ -156,13 +156,14 @@ export function fileViewKey(file: ViewFile): string {
   return key;
 }
 
-// changed files the diff lists but the viewer can't open: deleted, excluded, renamed, binary
+// changed files the diff lists but the viewer can't open: deleted, excluded, renamed, binary, links, submodules, modes
 export function listedOnlyCount(data: ViewerPayload): number {
   return (
     (data.deleted || []).length +
     (data.excluded || []).length +
     (data.renamed || []).length +
-    (data.binary || []).length
+    (data.binary || []).length +
+    (data.special || []).length
   );
 }
 
