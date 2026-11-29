@@ -7,7 +7,8 @@ const SEPARATOR = <ChevronRight size={12} className='flex-none text-faint' aria-
 
 /**
  * The file's path as an editor's breadcrumb: its folders, the file, and
- * the part of it a summary unit is. A long path gives way in its folders: the name stays whole.
+ * the part of it a summary unit is. A long path gives way in its folders, the outermost first (they
+ * overflow at the start): the name and the folders nearest it stay whole.
  */
 export function Crumbs({ path, scope }: { path: string; scope?: string }) {
   const name = baseName(path);
@@ -23,10 +24,12 @@ export function Crumbs({ path, scope }: { path: string; scope?: string }) {
       {...tipAttrs(path, { cut: true })}
     >
       {folders.length > 0 && (
-        <span data-part='dir' className='flex min-w-0 items-center gap-1 overflow-hidden'>
+        <span data-part='dir' className='flex min-w-0 items-center justify-end gap-1 overflow-hidden'>
           {folders.map((folder, folderIndex) => (
             <Fragment key={folderIndex}>
-              <span data-part='crumb'>{folder}</span>
+              <span data-part='crumb' className='flex-none'>
+                {folder}
+              </span>
               {SEPARATOR}
             </Fragment>
           ))}

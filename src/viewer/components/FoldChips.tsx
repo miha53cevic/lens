@@ -16,7 +16,9 @@ export function FoldChips() {
   if (categories.length === 0) return null;
 
   return (
-    <div className='flex flex-wrap gap-1' id='toggles'>
+    // one line, as the header is: in a narrow card the chips scroll sideways under the path instead of
+    // wrapping out of the header over the tabs and the code
+    <div className='flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]' id='toggles'>
       {categories.map((category) => (
         <Chip
           key={category}
