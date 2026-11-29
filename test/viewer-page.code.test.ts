@@ -943,10 +943,21 @@ pageTest('wrap lines (z): until set, only side by side wraps; set, it holds for 
   // both halves as wide as the widest line, so the rows stay level
   const widest = Math.max(...payload.files[0].source.split('\n').map((line) => line.length));
   assert.ok(Number(code().style.getPropertyValue('--widest')) >= widest);
+  // as VS Code: both halves in sight, each with its own sideways scrollbar, scrolling together
+  const bars = $$('[data-part="split-scroll-bar"]');
+  assert.deepEqual(
+    bars.map((bar) => bar.dataset.side),
+    ['left', 'right'],
+  );
+  bars[1].scrollLeft = 40;
+  fireEvent.scroll(bars[1]);
+  assert.equal(code().style.getPropertyValue('--scroll-x'), '40px', 'the halves scroll');
+  assert.equal(bars[0].scrollLeft, 40, 'together: the other bar follows');
   await key('z');
   await key('l');
   assert.ok(code().classList.contains('wrap'), 'set on: unified wraps too');
   assert.equal(code().style.getPropertyValue('--widest'), '', 'only unwrapped side by side sizes its halves');
+  assert.equal($$('[data-part="split-scroll-bar"]').length, 0, 'wrapped: no sideways scrollbars');
 });
 
 pageTest('open in editor: offered nowhere until an editor is picked', async (page) => {

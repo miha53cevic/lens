@@ -13,6 +13,7 @@ import { OverviewRuler } from '../OverviewRuler.tsx';
 import { addNoteMarks, OutdatedNotes } from '../Notes/marks.tsx';
 import { fileStatus } from '../../../ui/FileStatus.tsx';
 import { restoreFileScroll, saveFileScroll } from './util.ts';
+import { SplitScrollbars, wheelHalves } from '../CodeRows/SplitScroll.tsx';
 import { findUsages, splitWidth } from '../CodeRows/util.ts';
 
 /** The open file's code card, or why there's none. */
@@ -120,6 +121,7 @@ export function FileCode() {
         id='code'
         onClick={findUsages}
         onMouseDown={pairs ? holdSelectionSide : undefined}
+        ref={pairs && !wraps ? wheelHalves : undefined}
       >
         <OutdatedNotes fileNotes={notes!} />
         {pairs ? (
@@ -145,6 +147,7 @@ export function FileCode() {
             marks={marks}
           />
         )}
+        {pairs && !wraps && <SplitScrollbars />}
       </div>
     </CodeCard>
   );

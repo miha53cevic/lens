@@ -39,7 +39,7 @@ export function findUsages(event: MouseEvent) {
   openSearch(word, { word: true, matchCase: true, pinOrigin: getState().view === 'code' });
 }
 
-/** Unwrapped side by side: how wide each half is (the stylesheet's --widest and --gutter, in characters). */
+/** Unwrapped side by side: how wide a half that shows the widest line is (the stylesheet's --widest and --gutter, in characters); its scrollbar's track. */
 export function splitWidth(widest: number, gutter: number): CSSProperties {
   // the number column is at least 4 characters wide (.num)
   return { '--widest': widest, '--gutter': Math.max(4, gutter) } as CSSProperties;

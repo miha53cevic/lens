@@ -311,10 +311,41 @@
     flex: 1;
     min-width: 0;
   }
-  /* unwrapped, both halves are as wide as the widest line (--widest, in characters, with its gutter
-     --gutter), so the halves stay level and the code scrolls sideways as one */
-  .code.split:not(.wrap) {
-    width: max(100%, 2 * ((var(--widest) + var(--gutter) + 2) * 1ch + 1.1rem + var(--space-4) + var(--space-3)));
+  /* unwrapped, as VS Code: both halves stay in sight and scroll sideways together (SplitScroll.tsx).
+     A line's code is shifted by the offset and clipped where it would cover the gutter; a transform
+     and a clip, so a scroll lays nothing out again */
+  .code.split:not(.wrap) .half {
+    overflow: hidden;
+  }
+  .code.split:not(.wrap) :is(.half[data-line], .half[data-old]) > :last-child {
+    flex: none;
+    translate: calc(-1 * var(--scroll-x, 0px)) 0;
+    clip-path: inset(0 0 0 var(--scroll-x, 0px));
+  }
+  /* each bar spans its half, its track as wide as a half that would show the widest line (--widest,
+     in characters, with its gutter --gutter): its scroll is how far that half's code overflows */
+  [data-part='split-scroll'] {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--surface);
+  }
+  [data-part='split-scroll-bar'] {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  [data-part='split-scroll-bar'][data-side='left'] {
+    grid-area: 1 / 1;
+  }
+  [data-part='split-scroll-bar'][data-side='right'] {
+    grid-area: 1 / 2;
+    border-left: 1px solid var(--line);
+  }
+  [data-part='split-scroll-bar'] > div {
+    width: calc((var(--widest) + var(--gutter) + 2) * 1ch + 1.1rem + var(--space-4) + var(--space-3));
+    height: 1px;
   }
 
   /* Wrap lines: a long line wraps instead of scrolling sideways (code rows only, not the pills) */

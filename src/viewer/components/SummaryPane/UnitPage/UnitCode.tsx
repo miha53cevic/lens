@@ -9,6 +9,7 @@ import { askSelection } from '../../../model/askContext.ts';
 import { fileNotes } from '../../../model/notes.ts';
 import { codeLines, widestLine } from '../../../shared.ts';
 import { CodeRows, holdSelectionSide, RemovedRow, SplitRows } from '../../CodeRows/index.tsx';
+import { SplitScrollbars, wheelHalves } from '../../CodeRows/SplitScroll.tsx';
 import { findUsages, splitWidth } from '../../CodeRows/util.ts';
 import { SignalIcon } from '../../SignalIcon.tsx';
 import { addNoteMarks } from '../../Notes/marks.tsx';
@@ -100,6 +101,7 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
         style={pairs && !wraps && plan.file ? splitWidth(widestLine(plan.file), plan.gutter) : undefined}
         onClick={findUsages}
         onMouseDown={pairs ? holdSelectionSide : undefined}
+        ref={pairs && !wraps ? wheelHalves : undefined}
       >
         {pairs ? (
           <SplitRows
@@ -134,6 +136,7 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
             )}
           </>
         )}
+        {pairs && !wraps && plan.file && <SplitScrollbars />}
       </div>
     </div>
   );
