@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.15.0](https://github.com/miha53cevic/lens/compare/v0.14.1...v0.15.0) (2026-11-30)
+
+
+### Features
+
+* read a flow's algorithm one side at a time, in blocks per entry point (experimental) ([da79d2c](https://github.com/miha53cevic/lens/commit/da79d2c626ffbc24ab93138b3b29cdebd7cf1178))
+* write each flow as pseudocode, before and now, on its own page (experimental) ([b2d0613](https://github.com/miha53cevic/lens/commit/b2d061353fbb438bbf5aa9c1dbd56bc163566d1d))
+
+
+### Bug Fixes
+
+* don't say a new summary is waiting while the agent is still writing it ([ce92fc6](https://github.com/miha53cevic/lens/commit/ce92fc65db98a0fc06b6520b1c9ab6c55967788c))
+* draw text with the system's default smoothing on macOS ([3728616](https://github.com/miha53cevic/lens/commit/37286169b3b59662bf91442e2484627156d5c21a))
+* opening a change leaves a flow's page, so the review never lands back on it ([ed74300](https://github.com/miha53cevic/lens/commit/ed7430029f8f1705cd620700e88ff63b95f7d644))
+
 ## [0.14.1](https://github.com/miha53cevic/lens/compare/v0.14.0...v0.14.1) (2026-11-29)
 
 
