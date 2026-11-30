@@ -17,6 +17,7 @@ import { writeAtomic } from './store.ts';
 export interface LocalSettings {
   buildPreviews?: boolean;
   selfChecks?: boolean;
+  pseudocode?: boolean;
   typescriptLsp?: boolean;
   timings?: boolean;
   /** The reader's pick, over the config's: null picks their own agent even where the config names one */
@@ -120,6 +121,7 @@ export function readSettings(): LocalSettings {
     return {
       ...(typeof raw?.buildPreviews === 'boolean' ? { buildPreviews: raw.buildPreviews } : {}),
       ...(typeof raw?.selfChecks === 'boolean' ? { selfChecks: raw.selfChecks } : {}),
+      ...(typeof raw?.pseudocode === 'boolean' ? { pseudocode: raw.pseudocode } : {}),
       ...(typeof raw?.typescriptLsp === 'boolean' ? { typescriptLsp: raw.typescriptLsp } : {}),
       ...(typeof raw?.timings === 'boolean' ? { timings: raw.timings } : {}),
       ...(raw?.agent === null || isAgentId(raw?.agent) ? { agent: raw.agent } : {}),
@@ -154,6 +156,11 @@ export function buildPreviewsOn(config: LensConfig): boolean {
 /** Whether summary mode asks for questions the reader can check themselves with: off unless they turn it on. */
 export function selfChecksOn(config: LensConfig): boolean {
   return readSettings().selfChecks ?? config.selfChecks;
+}
+
+/** Whether summary mode asks for each flow as pseudocode (and the viewer shows flow pages): off unless they turn it on. */
+export function pseudocodeOn(config: LensConfig): boolean {
+  return readSettings().pseudocode ?? config.pseudocode;
 }
 
 /** Whether the viewer asks TypeScript about the code under the pointer: the reader's switch, else the config's (off). */

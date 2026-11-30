@@ -20,6 +20,7 @@ import {
   extractUnits,
   checkCoverage,
   citeableLabels,
+  placedHash,
   removalAnchors,
   type UnitFileInput,
 } from '../src/cli-app/summary/units.ts';
@@ -1060,6 +1061,96 @@ test('validate: self-checks name a flow and a line of a unit, at most three a fl
   assert.ok(outcome.dropped.some((reason) => /isn't one of the flows/.test(reason)));
 });
 
+test('validate: pseudocode names a flow, and every row cites a line of a unit on the side it fills', () => {
+  const [findOrders, toOrder] = [BUNDLE.units[0].id, BUNDLE.units[1].id];
+  const flows = [
+    { title: 'Paging', path: 'a', units: { [findOrders]: 'a', [toOrder]: 'b' }, priority: 1 as const, why: '' },
+  ];
+  const previous = { version: 1 as const, updatedAt: '', units: {}, flows };
+  const row = (depth: number, before: string | null, now: string | null, line: string, unit = findOrders) => ({
+    depth,
+    before,
+    now,
+    unit,
+    line,
+  });
+  const good = {
+    flow: 'Paging',
+    rows: [
+      row(0, 'list the orders', 'list the orders', 'N3'),
+      row(1, null, 'stop at 50', 'N5'),
+      row(1, 'log the count', null, 'O4'),
+      row(1, null, 'sort by date', 'N6'),
+    ],
+  };
+  const bad = (rows: ReturnType<typeof row>[]) => ({ flow: 'Paging', rows });
+  const outcome = validateResult(
+    { ...BUNDLE, pseudocode: true, wholeDiff: true },
+    {
+      units: {},
+      pseudocode: [
+        { ...good, flow: 'Other' },
+        { ...good, flow: 'Housekeeping' },
+        bad([row(1, 'a', 'a', 'N3')]),
+        bad([row(0, 'a', 'a', 'N3'), row(2, 'b', 'b', 'N5')]),
+        bad([row(0, null, null, 'N3')]),
+        bad([row(0, 'gone', null, 'N5')]),
+        bad([row(0, null, 'new', 'O4')]),
+        bad([row(0, 'a', 'b', 'N999')]),
+        bad([row(0, 'a', 'b', 'N5', 'src/nowhere.ts#x')]),
+        bad([row(0, 'x'.repeat(LIMITS.pseudoLine + 1), 'b', 'N5')]),
+        good,
+        good,
+      ],
+    },
+    '/nonexistent',
+    previous,
+  );
+  assert.equal(outcome.acceptedPseudocode, 1);
+  assert.deepEqual(outcome.stored.pseudocode, [
+    { flow: 'Paging', rows: good.rows, units: { [findOrders]: placedHash(BUNDLE.units[0]) } },
+  ]);
+  assert.equal(outcome.stored.pseudocoded, unitSetHash(BUNDLE.units));
+  const reasons = outcome.dropped.map((reason) => reason.replace(/^pseudocode\[\d+\] /, ''));
+  assert.deepEqual(reasons, [
+    `"Other": flow "Other" isn't one of the flows (nor Housekeeping)`,
+    `"Housekeeping": flow "Housekeeping" isn't one of the flows (nor Housekeeping)`,
+    '"Paging" rows[0]: depth must be 0 for the first row — algorithm dropped',
+    '"Paging" rows[1]: depth must be a whole number from 0 to 1 (one more than the row above at most) — algorithm dropped',
+    '"Paging" rows[0]: before and now are both null: a row is a step on at least one side — algorithm dropped',
+    '"Paging" rows[0]: a removed step cites a removed line (O…) — algorithm dropped',
+    '"Paging" rows[0]: a step with now cites a line of the new code (N…) — algorithm dropped',
+    '"Paging" rows[0]: line "N999" is not a line of src/repo.ts#findOrders — algorithm dropped',
+    '"Paging" rows[0]: unknown unit "src/nowhere.ts#x" (copy ids from the tasks file) — algorithm dropped',
+    `"Paging" rows[0]: before ${LIMITS.pseudoLine + 1} chars, max ${LIMITS.pseudoLine} (or null for a new step) — algorithm dropped`,
+    '"Paging": "Paging" has one already: one algorithm per flow',
+  ]);
+  // kept, with advice: toOrder changed and shows nowhere, and a removed row then an added one is one step
+  assert.deepEqual(outcome.pseudocodeAdvice, [
+    '"Paging" shows no change of `src/repo.ts#toOrder`: give each changed unit a new, changed or removed row',
+    '"Paging" rows[2] and [3] read as one step changed: write it as one row with before and now',
+  ]);
+
+  // a later submit replaces the flow's algorithm; one whose flow is gone goes
+  const again = validateResult(
+    BUNDLE,
+    { units: {}, pseudocode: [{ flow: 'Paging', rows: [row(0, 'list', 'list orders', 'N5')] }] },
+    '/nonexistent',
+    outcome.stored,
+  );
+  assert.deepEqual(
+    again.stored.pseudocode?.map((algorithm) => algorithm.rows.length),
+    [1],
+  );
+  const regrouped = validateResult(
+    BUNDLE,
+    { units: {}, flows: [{ ...flows[0], title: 'Pages' }], pseudocode: [] },
+    '/nonexistent',
+    again.stored,
+  );
+  assert.deepEqual(regrouped.stored.pseudocode, [], 'its flow was renamed away');
+});
+
 test("validate: the overview is stored with the diff's hash; an over-long one is dropped", () => {
   const good = validateResult(
     BUNDLE,
@@ -1459,6 +1550,87 @@ test("a summary moves with its unit: another unit's edit above it keeps it, its 
       undefined,
       'no longer counted as summarized',
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('pseudocode: asked for while on, shown with its flow, stale once a unit it cites changes, gone once all have', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lens-summary-'));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+  try {
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.email', 't@t');
+    git('config', 'user.name', 't');
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src/math.ts'), MATH);
+    git('add', '-A');
+    git('commit', '-qm', 'init');
+    const key = 'diff-staged@main';
+    const stage = async (text: string) => {
+      writeFileSync(join(dir, 'src/math.ts'), text);
+      git('add', '-A');
+      const diff = await loadDiff('diff', ['--staged'], dir, DEFAULT_CONFIG);
+      const units = await collectUnits(diff, DEFAULT_CONFIG, dir);
+      const prep = {
+        root: diff.root,
+        cwd: dir,
+        key,
+        command: 'diff' as const,
+        args: ['--staged'],
+        label: null,
+        commits: '',
+        units,
+        sources: new Map([['src/math.ts', text]]),
+      };
+      const view = () => buildSummaryView({ root: diff.root, cwd: dir, command: 'diff', args: ['--staged'], units });
+      return { root: diff.root, prep, view };
+    };
+
+    const both = MATH_SECOND.replace('n + 1', 'n + 2');
+    const one = await stage(both);
+    assert.doesNotMatch(prepareBundle(one.prep).instructions, /^## Pseudocode$/m, 'off: not asked for');
+    const asked = prepareBundle({ ...one.prep, pseudocode: true });
+    assert.match(asked.instructions, /^## Pseudocode$/m);
+    const bundle = JSON.parse(readFileSync(join(asked.dir, 'bundle.json'), 'utf8')) as Bundle;
+    assert.equal(bundle.pseudocode, true);
+    const [first, second] = ['src/math.ts#first', 'src/math.ts#second'];
+    const rows = [
+      { depth: 0, before: 'add one', now: 'add two', unit: first, line: 'N2' },
+      { depth: 0, before: 'double it', now: 'triple it', unit: second, line: 'N6' },
+    ];
+    const outcome = validateResult(
+      bundle,
+      {
+        units: { [first]: ok({ concerns: [] }), [second]: ok({ concerns: [] }) },
+        flows: [
+          { title: 'Math', path: 'add → scale', units: { [first]: 'add', [second]: 'scale' }, priority: 1, why: 'w' },
+        ],
+        overview: { what: 'Changes the math.' },
+        pseudocode: [{ flow: 'Math', rows }],
+      },
+      one.root,
+      null,
+    );
+    assert.deepEqual(outcome.dropped, []);
+    assert.deepEqual(outcome.pseudocodeAdvice, []);
+    writeStored(one.root, key, outcome.stored);
+    assert.deepEqual(one.view().pseudocode, [{ flow: 'Math', rows, stale: false }]);
+    assert.doesNotMatch(
+      prepareBundle({ ...one.prep, pseudocode: true }).instructions,
+      /^## Pseudocode$/m,
+      'written for this diff: not asked again',
+    );
+
+    // second changes again: the steps citing first still hold, the ones citing second may not
+    const two = await stage(both.replace('n * 3', 'n * 4'));
+    assert.deepEqual(
+      two.view().pseudocode.map((algorithm) => algorithm.stale),
+      [true],
+    );
+    // both change: nothing it cites is the code it was written for
+    const three = await stage(both.replace('n * 3', 'n * 4').replace('n + 2', 'n + 3'));
+    assert.deepEqual(three.view().pseudocode, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -2049,6 +2221,15 @@ test("a summary run's progress: units in, then the final pass, then nothing; a s
     const drawn = unitSetHash(bundle.units);
     writeStored(root, key, { version: 1, updatedAt: '1b', units, flows: [flow], overview, drawn });
     assert.equal(where()?.stage, 'story', 'only the self-checks left: still the story pass');
+    const pseudocodeLeft = { ...bundle, pseudocode: true };
+    writeFileSync(join(root, '.lens', 'summary', key, 'bundle.json'), JSON.stringify(pseudocodeLeft));
+    writeStored(root, key, { version: 1, updatedAt: '1c', units, flows: [flow], overview });
+    assert.equal(where()?.stage, 'story', 'pseudocode asked for and not written: the run goes on');
+    const pseudocoded = unitSetHash(bundle.units);
+    writeStored(root, key, { version: 1, updatedAt: '1d', units, flows: [flow], overview, pseudocoded });
+    assert.equal(read(), null, 'written: done');
+    writeFileSync(join(root, '.lens', 'summary', key, 'bundle.json'), JSON.stringify(left));
+    writeStored(root, key, { version: 1, updatedAt: '1e', units, flows: [flow], overview, drawn });
 
     // what lens writes itself isn't the agent's work, and the run says how long the agent has been quiet
     const filed = { ...bundle, units: [...bundle.units, { ...unit('d'), importsOnly: true }], drawings: true };

@@ -23,6 +23,7 @@ import { revealScroll } from '../src/viewer/model/reveal.ts';
 import { fuzzyPath } from '../src/viewer/model/fuzzy.ts';
 import type { FileFoldModel, RemovedBlock } from '../src/cli-app/model.ts';
 import type { ViewUnit } from '../src/cli-app/summary/view.ts';
+import { algorithmCounts, oneSide, rowMark, splitKeyword } from '../src/viewer/model/pseudocode.ts';
 
 test("the viewer's browser code bundles into one script and one stylesheet, both safe to inline", async () => {
   const { script, css } = await bundleViewer();
@@ -432,4 +433,27 @@ test("fuzzyPath: the query's characters in order, a run and the file's name scor
   const index = fuzzyPath('srchidx', 'src/viewer/components/SearchDialog/index.tsx')!.score;
   const other = fuzzyPath('srchidx', 'src/viewer/components/SearchDialog/GroupHead.tsx')!.score;
   assert.ok(index > other, "the query's tail in the name: index.tsx over GroupHead.tsx");
+});
+
+test("pseudocode: a row's sides say what happened to the step, and its leading keyword is split off", () => {
+  const row = (before: string | null, now: string | null) => ({ before, now });
+  assert.deepEqual([row('a', 'a'), row(null, 'a'), row('a', null), row('a', 'b')].map(rowMark), [
+    'same',
+    'added',
+    'removed',
+    'changed',
+  ]);
+  assert.equal(oneSide([row(null, 'a'), row(null, 'b')]), 'new');
+  assert.equal(oneSide([row('a', null)]), 'removed');
+  assert.equal(oneSide([row('a', 'a'), row(null, 'b')]), null);
+  assert.equal(algorithmCounts([row('a', 'a'), row(null, 'b'), row('c', 'd')]), '3 steps, 2 changed');
+  assert.equal(algorithmCounts([row(null, 'a')]), 'new flow · 1 step');
+  assert.deepEqual(splitKeyword('else if the tab is open: load it'), {
+    keyword: 'else if',
+    rest: ' the tab is open: load it',
+  });
+  assert.deepEqual(splitKeyword('for each file'), { keyword: 'for each', rest: ' file' });
+  assert.deepEqual(splitKeyword('if: x'), { keyword: 'if', rest: ': x' });
+  assert.deepEqual(splitKeyword('iffy name'), { keyword: '', rest: 'iffy name' }, 'a word, not a keyword');
+  assert.deepEqual(splitKeyword('online'), { keyword: '', rest: 'online' });
 });

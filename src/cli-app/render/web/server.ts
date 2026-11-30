@@ -96,6 +96,8 @@ export interface ViewerInput {
   buildPreviews: boolean;
   /** Check yourself, the same way */
   selfChecks: boolean;
+  /** Flows as pseudocode and their pages, the same way: an experiment */
+  pseudocode: boolean;
   /** TypeScript's hover and go to definition (lsp/), the same way: a feature still behind its switch */
   typescriptLsp: boolean;
   /** Timings (src/cli-app/timings.ts), the same way: the viewer measures its steps too while they're on */
@@ -723,17 +725,18 @@ export async function serveViewer(
 }
 
 function parseSettings(raw: unknown): SettingsRequest | { error: string } {
-  const { buildPreviews, selfChecks, typescriptLsp, timings, agent, prCli } = (
+  const { buildPreviews, selfChecks, pseudocode, typescriptLsp, timings, agent, prCli } = (
     raw && typeof raw === 'object' ? raw : {}
   ) as Record<string, unknown>;
   const given = {
     ...(buildPreviews !== undefined && { buildPreviews }),
     ...(selfChecks !== undefined && { selfChecks }),
+    ...(pseudocode !== undefined && { pseudocode }),
     ...(typescriptLsp !== undefined && { typescriptLsp }),
     ...(timings !== undefined && { timings }),
   };
   if (Object.keys(given).length === 0 && agent === undefined && prCli === undefined)
-    return { error: 'name buildPreviews, selfChecks, typescriptLsp, timings, agent or prCli' };
+    return { error: 'name buildPreviews, selfChecks, pseudocode, typescriptLsp, timings, agent or prCli' };
   if (Object.values(given).some((on) => typeof on !== 'boolean')) return { error: 'a switch must be true or false' };
   if (agent !== undefined && agent !== null && !isAgentId(agent))
     return { error: "agent must be null or a runner's id" };

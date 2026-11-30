@@ -591,6 +591,105 @@ test('Check yourself: on the overview while on, the answer behind a click; off, 
   }
 });
 
+function withPseudocode(on = true): ViewerPayload {
+  const summary = payload.summary!;
+  const unit = findOrdersId();
+  const step = (depth: number, before: string | null, now: string | null) => ({
+    depth,
+    before,
+    now,
+    unit,
+    line: 'N10',
+  });
+  return {
+    ...payload,
+    pseudocode: on,
+    summary: {
+      ...summary,
+      flows: [
+        {
+          title: 'Orders',
+          path: 'repo → route',
+          units: { [unit]: 'repo' },
+          priority: 1,
+          why: 'paging changes callers',
+        },
+        { title: 'Fresh', path: 'a', units: {}, priority: 2, why: 'a new flow' },
+        ...summary.flows,
+      ],
+      pseudocode: [
+        {
+          flow: 'Orders',
+          rows: [step(0, 'list the orders', 'list the orders'), step(1, null, 'stop at 50')],
+          stale: false,
+        },
+        { flow: 'Fresh', rows: [step(0, null, 'start'), step(1, null, 'finish')], stale: true },
+      ],
+    },
+  };
+}
+
+test("Algorithms: a flow's title opens its page, a step its line; the Overview lists them; off, none", async () => {
+  await open({}, '', '', withPseudocode());
+  const orders = () =>
+    $$('[data-part="inbox-flow"]').find((flow) => flow.querySelector('[data-part="t"]')?.textContent === 'Orders')!;
+  try {
+    await key('v');
+    await settle();
+    assert.deepEqual(
+      $$('[data-part="algo-open"]').map((row) => row.dataset.flow),
+      ['Orders', 'Fresh'],
+    );
+    // the title opens the page; the flow keeps its fold
+    const folded = orders().hasAttribute('data-open');
+    await click(orders().querySelector('[data-part="t"]')!);
+    assert.equal($('[data-part="flow-title"]').textContent, 'Orders');
+    assert.deepEqual(
+      $$('[data-part="flow-page"] [data-part="algo-row"]').map((row) => row.dataset.mark),
+      ['same', 'added'],
+    );
+    assert.equal(orders().hasAttribute('data-open'), folded, 'not folded or unfolded');
+    assert.ok(orders().hasAttribute('data-flow-page'), 'its section shows the page is open');
+    assert.ok(!$('[data-part="sum-overview-item"]').hasAttribute('data-active'), 'the overview is not');
+    assert.equal($$('[data-part="read-as-algorithms"]').length, 0);
+    // the rest of the head still folds it
+    await click(orders().querySelector('[data-part="n"]')!);
+    assert.notEqual(orders().hasAttribute('data-open'), folded);
+    assert.ok($('[data-part="flow-page"]'), 'and the page stays');
+
+    // a step opens its unit at the line it cites
+    await click($$('[data-part="flow-page"] [data-part="algo-row"]')[1]);
+    assert.equal($('#summary-pane').dataset.unit, findOrdersId());
+    assert.ok($('[data-part="unit-code"] .row[data-line="10"]').classList.contains('flash'));
+
+    // g: the overview, not the flow's page; a new flow has one column, and says it may be stale
+    await key('g');
+    assert.ok($('[data-part="read-as-algorithms"]'));
+    await click($$('[data-part="algo-open"]')[1]);
+    assert.equal($('[data-part="algorithm"]').dataset.side, 'new');
+    assert.deepEqual(
+      $$('[data-part="algorithm"] .eyebrow').map((label) => label.textContent),
+      ['Now'],
+    );
+    assert.ok($('[data-part="algo-stale"]'));
+  } finally {
+    await close();
+  }
+  await open({}, '', '', withPseudocode(false));
+  try {
+    await key('v');
+    await settle();
+    assert.equal($$('[data-part="read-as-algorithms"]').length, 0);
+    assert.ok(!orders().querySelector('[data-part="t"]')!.hasAttribute('data-opens'));
+    const folded = orders().hasAttribute('data-open');
+    await click(orders().querySelector('[data-part="t"]')!);
+    assert.equal($$('[data-part="flow-page"]').length, 0, 'off: the title folds, as before');
+    assert.notEqual(orders().hasAttribute('data-open'), folded);
+  } finally {
+    await close();
+  }
+});
+
 test("a flow's steps are a rail its cards to read hang on; one step over every change has none", async () => {
   const summary = payload.summary!;
   const id = (name: string) => summary.units.find((unit) => unit.name === name)!.id;

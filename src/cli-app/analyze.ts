@@ -12,7 +12,15 @@ import type { FileFoldModel, LensConfig } from './model.ts';
 import { loadDiff, collectUnits, type FileUnits, type LoadedDiff } from './summary/collect.ts';
 import { reviewKey, summaryStamp } from './summary/store.ts';
 import { buildSummaryView, type SummaryView } from './summary/view.ts';
-import { buildPreviewsOn, agentOn, prCliOn, selfChecksOn, timingsOn, typescriptLspOn } from './summary/settings.ts';
+import {
+  buildPreviewsOn,
+  agentOn,
+  prCliOn,
+  pseudocodeOn,
+  selfChecksOn,
+  timingsOn,
+  typescriptLspOn,
+} from './summary/settings.ts';
 import { record, timed } from './timings.ts';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage']);
@@ -207,6 +215,7 @@ async function analyzeWith(
     configProblems: readConfig(cwd).problems,
     buildPreviews: buildPreviewsOn(config),
     selfChecks: selfChecksOn(config),
+    pseudocode: pseudocodeOn(config),
     typescriptLsp: typescriptLspOn(config),
     timings: timingsOn(config),
     agent: agentOn(config),

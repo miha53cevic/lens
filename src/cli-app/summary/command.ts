@@ -15,7 +15,7 @@ import {
   type Bundle,
 } from './store.ts';
 import { relPath } from '../paths.ts';
-import { buildPreviewsOn, selfChecksOn } from './settings.ts';
+import { buildPreviewsOn, pseudocodeOn, selfChecksOn } from './settings.ts';
 import { writeAssets } from './previews.ts';
 import { recordSubmit } from './progress.ts';
 
@@ -63,6 +63,7 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
       sources: new Map([...diff.sources].map(([abs, src]) => [relPath(diff.root, abs), src])),
       drawings: buildPreviewsOn(config),
       checks: selfChecksOn(config),
+      pseudocode: pseudocodeOn(config),
     });
     console.log(result.instructions);
     return;
@@ -106,6 +107,9 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
           : '') +
         (outcome.acceptedChecks
           ? `, ${outcome.acceptedChecks} self-check${outcome.acceptedChecks === 1 ? '' : 's'}`
+          : '') +
+        (outcome.acceptedPseudocode
+          ? `, ${outcome.acceptedPseudocode} flow${outcome.acceptedPseudocode === 1 ? '' : 's'} as pseudocode`
           : ''),
     );
     if (outcome.dropped.length > 0) {
@@ -137,6 +141,10 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
         for (const line of coverage.advice) console.log(`  - ${line}`);
       }
     }
+    if (outcome.pseudocodeAdvice.length > 0) {
+      console.log(`\nthe pseudocode leaves changes out or splits them — worth a look:`);
+      for (const line of outcome.pseudocodeAdvice) console.log(`  - ${line}`);
+    }
     if (outcome.previewAdvice.length > 0) {
       console.log(`\nthe previews look like one screen drawn in pieces — worth a look:`);
       for (const line of outcome.previewAdvice) console.log(`  - ${line}`);
@@ -157,7 +165,8 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
       outcome.acceptedOverview ||
       outcome.acceptedPreviews > 0 ||
       outcome.acceptedSequences > 0 ||
-      outcome.acceptedChecks > 0;
+      outcome.acceptedChecks > 0 ||
+      outcome.acceptedPseudocode > 0;
     if (!acceptedAny && (submitted > 0 || outcome.dropped.length > 0)) process.exitCode = 1;
     return;
   }

@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react';
 import { useLens } from '../../../store.ts';
-import { listModel } from '../../../model/summaryList.ts';
+import { listModel, summaryPage } from '../../../model/summaryList.ts';
 import { showOverview } from '../../../actions/summary.ts';
 import { Kbd } from '../../../../ui/Kbd.tsx';
 import { SignalChips } from './SignalChips.tsx';
@@ -11,7 +11,8 @@ import { InboxRail } from './InboxRail/index.tsx';
 export function SummaryList() {
   const { list, overview, total } = useLens((state) => ({
     list: listModel(state)!,
-    overview: state.summaryUnit === null,
+    // a flow's page sits over the overview, but isn't it
+    overview: summaryPage(state) === 'overview',
     total: state.data.summary!.units.length,
   }));
   const isActive = (unitId: string) => !overview && unitId === list.activeId;

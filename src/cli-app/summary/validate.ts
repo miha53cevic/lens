@@ -16,10 +16,12 @@ import {
   type Concern,
   type ConcernKind,
   type Flow,
+  type PseudocodeRow,
   type SelfCheck,
   type SequenceStep,
   type StepChange,
   type StoredPreview,
+  type StoredPseudocode,
   type StoredSequence,
   type StoredSummary,
   type UnitSummary,
@@ -39,6 +41,9 @@ export interface SubmitOutcome {
   /** Previews that look like parts of one screen, as advice the agent can act on (never enforced) */
   previewAdvice: string[];
   acceptedChecks: number;
+  acceptedPseudocode: number;
+  /** What the accepted pseudocode leaves out or splits, as advice the agent can act on (never enforced) */
+  pseudocodeAdvice: string[];
   /** The accepted previews' files, by the asset name the stored previews give them: for writeAssets */
   assets: Map<string, string>;
   dropped: string[];
@@ -75,6 +80,7 @@ export function hasUnits(result: unknown): result is {
   previews?: unknown;
   sequences?: unknown;
   checks?: unknown;
+  pseudocode?: unknown;
 } {
   if (typeof result !== 'object' || result === null) return false;
   const units = (result as { units?: unknown }).units;
@@ -104,6 +110,8 @@ export function validateResult(
       acceptedPreviews: 0,
       acceptedSequences: 0,
       acceptedChecks: 0,
+      acceptedPseudocode: 0,
+      pseudocodeAdvice: [],
       previewAdvice: [],
       assets: new Map(),
       dropped: ['result must be an object with a "units" object'],
@@ -188,6 +196,16 @@ export function validateResult(
   if (sequences.length > 0) stored.sequences = byTitle(stored.sequences ?? [], sequences);
   const acceptedChecks = keepChecks(listOf(raw.checks, 'checks', dropped), stored, byId, dropped);
   if (bundle.wholeDiff && bundle.checks) stored.checked = unitSetHash(bundle.units);
+  const pseudocodeAdvice: string[] = [];
+  const acceptedPseudocode = keepPseudocode(
+    listOf(raw.pseudocode, 'pseudocode', dropped),
+    stored,
+    byId,
+    dropped,
+    pseudocodeAdvice,
+  );
+  // asked and answered: none (every flow mechanical) is an answer too
+  if (bundle.wholeDiff && bundle.pseudocode) stored.pseudocoded = unitSetHash(bundle.units);
   stored.updatedAt = new Date().toISOString();
   return {
     stored,
@@ -197,6 +215,8 @@ export function validateResult(
     acceptedPreviews: new Set(previews.map((p) => p.title)).size,
     acceptedSequences: new Set(sequences.map((q) => q.title)).size,
     acceptedChecks,
+    acceptedPseudocode,
+    pseudocodeAdvice,
     previewAdvice: previewAdvice(stored),
     assets,
     dropped,
@@ -232,6 +252,100 @@ function keepChecks(raw: unknown[], stored: StoredSummary, byId: Map<string, Bun
   });
   if (checks.length > 0) stored.checks = checks;
   return checks.length;
+}
+
+/**
+ * The flows as pseudocode of this submit, each in place of its flow's stored one; one whose flow is
+ * gone goes. A bad row drops its whole algorithm: rows only make sense in sequence. Returns how many
+ * were kept; what one leaves out or splits goes to `advice`.
+ */
+function keepPseudocode(
+  raw: unknown[],
+  stored: StoredSummary,
+  byId: Map<string, BundleUnit>,
+  dropped: string[],
+  advice: string[],
+): number {
+  const flows = new Map(stored.flows.map((flow) => [flow.title, flow]));
+  const kept = new Map<string, StoredPseudocode>();
+  raw.forEach((entry, i) => {
+    const algorithm = (entry ?? {}) as Record<string, unknown>;
+    const title = typeof algorithm.flow === 'string' ? algorithm.flow.trim() : '';
+    const where = `pseudocode[${i}]${title ? ` "${title}"` : ''}`;
+    const flow = flows.get(title);
+    if (!flow || title === HOUSEKEEPING)
+      return void dropped.push(
+        `${where}: flow ${JSON.stringify(algorithm.flow)} isn't one of the flows (nor ${HOUSEKEEPING})`,
+      );
+    if (kept.has(title)) return void dropped.push(`${where}: "${title}" has one already: one algorithm per flow`);
+    const rawRows = Array.isArray(algorithm.rows) ? algorithm.rows : [];
+    if (rawRows.length === 0 || rawRows.length > LIMITS.pseudoRows)
+      return void dropped.push(`${where}: rows must hold 1–${LIMITS.pseudoRows} rows`);
+    const rows: PseudocodeRow[] = [];
+    const units: Record<string, string> = {};
+    for (const [rowIndex, rawRow] of rawRows.entries()) {
+      const at = `${where} rows[${rowIndex}]`;
+      const problem = checkPseudocodeRow(rawRow, rows[rowIndex - 1] ?? null, byId);
+      if (typeof problem === 'string') return void dropped.push(`${at}: ${problem} — algorithm dropped`);
+      rows.push(problem);
+      units[problem.unit] = placedHash(byId.get(problem.unit)!);
+    }
+    kept.set(title, { flow: title, rows, units });
+    // a change the algorithm doesn't show is what a reader of it would miss
+    const shown = new Set(rows.filter((row) => row.before !== row.now).map((row) => row.unit));
+    const left = Object.keys(flow.units).filter((id) => {
+      const unit = byId.get(id);
+      return unit !== undefined && !isHousekeeping(unit) && unit.labels.length > 0 && !shown.has(id);
+    });
+    if (left.length > 0)
+      advice.push(
+        `"${title}" shows no change of ${left.map((id) => `\`${id}\``).join(', ')}: give each changed unit a new, changed or removed row`,
+      );
+    rows.forEach((row, rowIndex) => {
+      const next = rows[rowIndex + 1];
+      if (row.now === null && next && next.before === null && next.depth === row.depth)
+        advice.push(
+          `"${title}" rows[${rowIndex}] and [${rowIndex + 1}] read as one step changed: write it as one row with before and now`,
+        );
+    });
+  });
+  stored.pseudocode = [
+    ...(stored.pseudocode ?? []).filter((one) => flows.has(one.flow) && !kept.has(one.flow)),
+    ...kept.values(),
+  ];
+  return kept.size;
+}
+
+/** A row as stored, or why it can't be. `above` is the row before it (null for the first). */
+function checkPseudocodeRow(
+  raw: unknown,
+  above: PseudocodeRow | null,
+  byId: Map<string, BundleUnit>,
+): PseudocodeRow | string {
+  const row = (raw ?? {}) as Record<string, unknown>;
+  const depth = row.depth;
+  const deepest = above ? Math.min(above.depth + 1, LIMITS.pseudoDepth) : 0;
+  if (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 0 || depth > deepest)
+    return above
+      ? `depth must be a whole number from 0 to ${deepest} (one more than the row above at most)`
+      : 'depth must be 0 for the first row';
+  // null is no step on that side; anything else must be a step's text
+  const side = (value: unknown): string | null | undefined =>
+    value === null ? null : (text(value, LIMITS.pseudoLine) ?? undefined);
+  const before = side(row.before);
+  const now = side(row.now);
+  if (before === undefined) return `before ${describe(row.before, LIMITS.pseudoLine)} (or null for a new step)`;
+  if (now === undefined) return `now ${describe(row.now, LIMITS.pseudoLine)} (or null for a removed step)`;
+  if (before === null && now === null) return 'before and now are both null: a row is a step on at least one side';
+  const unit = typeof row.unit === 'string' ? byId.get(row.unit) : undefined;
+  if (!unit) return `unknown unit ${JSON.stringify(row.unit)} (copy ids from the tasks file)`;
+  const line = typeof row.line === 'string' ? row.line.trim().toUpperCase() : '';
+  if (!line.startsWith(now === null ? 'O' : 'N'))
+    return now === null
+      ? 'a removed step cites a removed line (O…)'
+      : 'a step with now cites a line of the new code (N…)';
+  if (!isShownLine(unit, line)) return `line "${row.line}" is not a line of ${unit.id}`;
+  return { depth, before, now, unit: unit.id, line };
 }
 
 /**

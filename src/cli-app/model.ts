@@ -99,6 +99,8 @@ export interface LensConfig {
   /** Summary mode asks the agent for previews of changed screens and sequence diagrams */
   buildPreviews: boolean;
   selfChecks: boolean;
+  /** Summary mode asks for each flow as pseudocode, before and now, shown on its flow's page: an experiment, off until it's turned on */
+  pseudocode: boolean;
   /** The viewer asks TypeScript's language server about the code under the pointer (lsp/): off until it's turned on */
   typescriptLsp: boolean;
   /** lens records how long its steps take, for `lens timings` (timings.ts): off until it's turned on */

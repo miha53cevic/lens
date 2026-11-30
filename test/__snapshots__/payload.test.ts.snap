@@ -51,6 +51,7 @@ payload.config.keepCommentMarkers: array
 payload.config.keepCommentMarkers[]: string
 payload.config.keepDirective: string
 payload.config.prCli: null
+payload.config.pseudocode: boolean
 payload.config.selfChecks: boolean
 payload.config.testFilePatterns: array
 payload.config.testFilePatterns[]: string
@@ -117,6 +118,7 @@ payload.prClis[].id: string
 payload.prClis[].name: string
 payload.prClis[]: object
 payload.prTitle: null
+payload.pseudocode: boolean
 payload.renamed: array
 payload.review: string
 payload.selfChecks: boolean
@@ -130,6 +132,7 @@ payload.summary.flows: array
 payload.summary.key: string
 payload.summary.overview: null
 payload.summary.previews: array
+payload.summary.pseudocode: array
 payload.summary.sequences: array
 payload.summary.stamp: number
 payload.summary.units: array

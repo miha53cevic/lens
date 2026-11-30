@@ -31,7 +31,7 @@ export function ReviewPill() {
     if (progress && progress.total > 0 && shown) {
       // all reviewed: there's nothing left to start, and the read cards are folded out of the list's order
       if (progress.done === progress.total) stage = 'all';
-      else if (page === 'overview') stage = 'start';
+      else if (page === 'overview' || page === 'flow') stage = 'start';
       else if (progress.currentDone) stage = 'done';
       else stage = progress.next === null ? 'last' : 'todo';
     }
@@ -40,7 +40,8 @@ export function ReviewPill() {
     const handoffLabel = ready && ready.items.length + ready.notes.length > 0 ? confirmedLabel(ready) : '';
     return {
       codeView,
-      onOverview: page === 'overview',
+      // a flow's page is the overview's, as far as the pill goes: no change is open
+      onOverview: page === 'overview' || page === 'flow',
       copied: state.handoffCopied,
       stage,
       handoffLabel,

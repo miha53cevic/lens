@@ -44,6 +44,10 @@ export const LIMITS = {
   checksPerFlow: 3,
   checkQuestion: 160,
   checkAnswer: 300,
+  /** a safety bound only: the coverage check (validate.ts) is what keeps a flow's changes in */
+  pseudoRows: 60,
+  pseudoLine: 80,
+  pseudoDepth: 4,
 };
 
 /** The biggest preview file, as the instructions say it */
@@ -67,6 +71,8 @@ export interface PrepareInput {
   drawings?: boolean;
   /** Self-checks are on: the whole-diff pass asks for them */
   checks?: boolean;
+  /** Pseudocode is on: the whole-diff pass asks for flows as pseudocode */
+  pseudocode?: boolean;
 }
 
 /** Files that draw UI without being a component or a hook lens can name */
@@ -136,6 +142,7 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
     units: bundleUnits,
     ...(input.drawings ? { drawings: true } : {}),
     ...(input.checks ? { checks: true } : {}),
+    ...(input.pseudocode ? { pseudocode: true } : {}),
   };
 
   // Stale task files from a bigger earlier diff must not linger, nor an earlier pass's preview files.
@@ -170,7 +177,8 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
   // with Build previews on, the whole-diff pass also draws: done once a pass that asked was submitted for this diff
   const drawingsDone = !input.drawings || summaries?.drawn === unitSetHash(bundleUnits);
   const checksDone = !input.checks || summaries?.checked === unitSetHash(bundleUnits);
-  const wholeDone = storyDone && drawingsDone && checksDone;
+  const pseudocodeDone = !input.pseudocode || summaries?.pseudocoded === unitSetHash(bundleUnits);
+  const wholeDone = storyDone && drawingsDone && checksDone && pseudocodeDone;
   const finalPass = todo.length === 0 && summaries !== null && !wholeDone;
   if (finalPass && summaries) {
     const name = join(dir, 'tasks.md');
@@ -195,7 +203,7 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
   writeFileSync(join(dir, 'schema.json'), JSON.stringify(RESULT_SCHEMA, null, 2) + '\n');
   const doneCount = bundleUnits.filter((u) => u.done).length;
   const instructions = finalPass
-    ? renderFinalPassInstructions(input, dir, taskFiles[0], storyDone, drawingsDone, checksDone)
+    ? renderFinalPassInstructions(input, dir, taskFiles[0], storyDone, drawingsDone, checksDone, pseudocodeDone)
     : renderInstructions(input, dir, taskFiles, todo.length, prior, housekeeping, wholeDone);
   writeFileSync(join(dir, 'instructions.md'), instructions);
   return { dir, taskFiles, todo: todo.length, done: doneCount, instructions };
@@ -424,7 +432,7 @@ ${FLOWS_RULE}
 
 ## Overview
 ${OVERVIEW_RULE}
-${drawingRules(input, dir)}${checkRules(input)}`
+${drawingRules(input, dir)}${checkRules(input)}${pseudocodeRules(input)}`
 }`;
 }
 
@@ -463,15 +471,17 @@ function renderFinalPassInstructions(
   storyDone: boolean,
   drawingsDone: boolean,
   checksDone: boolean,
+  pseudocodeDone: boolean,
 ): string {
   const rel = (p: string) => relPath(input.cwd, p);
   const asked = [
     ...(storyDone ? [] : ['"flows": [ … ]', '"overview": {"title": "…", "what": "…"}']),
     ...(drawingsDone ? [] : drawingFields(input)),
     ...(checksDone ? [] : ['"checks": [ … ]']),
+    ...(pseudocodeDone ? [] : ['"pseudocode": [ … ]']),
   ];
   const what = storyDone
-    ? `${checksDone ? 'the drawings' : 'the rest of the work'} of the whole diff (its flows and overview are written)`
+    ? `${checksDone && pseudocodeDone ? 'the drawings' : 'the rest of the work'} of the whole diff (its flows and overview are written)`
     : 'the flows and\nthe overview of the whole diff';
   return `# lens summary — instructions for the agent
 
@@ -493,7 +503,7 @@ ${FLOWS_RULE}
 ## Overview
 ${OVERVIEW_RULE}
 `
-}${drawingsDone ? '' : drawingRules(input, dir)}${checksDone ? '' : checkRules(input)}`;
+}${drawingsDone ? '' : drawingRules(input, dir)}${checksDone ? '' : checkRules(input)}${pseudocodeDone ? '' : pseudocodeRules(input)}`;
 }
 
 /** Questions the reader can check their understanding with, while they've turned them on. */
@@ -504,6 +514,28 @@ function checkRules(input: PrepareInput): string {
 \`checks\`: up to ${LIMITS.checksPerFlow} per flow, for flows a reviewer must understand (not "${HOUSEKEEPING}"): {flow (its title), question
 (≤${LIMITS.checkQuestion}), answer (≤${LIMITS.checkAnswer}), unit, line}. Ask what someone who read the change can answer and someone who
 skimmed it can't: what happens in a concrete situation, what would break if a line went. Not trivia about names. \`line\` is a line of \`unit\` (N… or O…) where the answer shows.
+`;
+}
+
+/** Each flow as an algorithm, before and now, while the reader has turned pseudocode on. */
+function pseudocodeRules(input: PrepareInput): string {
+  if (!input.pseudocode) return '';
+  return `
+## Pseudocode
+\`pseudocode\`: one per flow a reviewer must understand (not "${HOUSEKEEPING}", none for a mechanical priority-3 flow):
+{flow (its title), rows: [{depth, before, now, unit, line}]}. Write the flow as an algorithm someone who never
+reads the code can follow, in the order it runs, across its units. The reader sees Before and Now side by side.
+- Plain English, one step per row, indented by \`depth\` (0–${LIMITS.pseudoDepth}, at most one more than the row above).
+  Start a step with if / else / for each / while / return / stop / skip / on when it is one. Name things by
+  what they are ("the notes file"), not by variables. ≤${LIMITS.pseudoLine} characters a side.
+- Each row is the same step before and now. Write the same text on both sides when it didn't change;
+  \`before\`: null for a new step, \`now\`: null for a removed one. Keep a changed step on one row, never a
+  removed row and an added one.
+- Every row cites the line it describes: \`unit\` (one of the tasks' units) and \`line\` of it (N… for a row with
+  \`now\`, O… for a removed row). Code outside the units can't be cited: start at the flow's first changed unit.
+- Every changed behavior gets its own row, however long the flow (up to ${LIMITS.pseudoRows} rows); compress only what
+  didn't change ("check the input" for ten unchanged checks). Each unit of the flow with changed lines is
+  cited by a new, changed or removed row. Leave out logging, types and plumbing unless the change is about them.
 `;
 }
 
@@ -717,6 +749,33 @@ export const RESULT_SCHEMA = {
           },
           priority: { enum: [1, 2, 3] },
           why: { type: 'string', maxLength: LIMITS.why },
+        },
+      },
+    },
+    pseudocode: {
+      type: 'array',
+      description: 'only while the instructions ask for pseudocode',
+      items: {
+        type: 'object',
+        required: ['flow', 'rows'],
+        properties: {
+          flow: { type: 'string' },
+          rows: {
+            type: 'array',
+            minItems: 1,
+            maxItems: LIMITS.pseudoRows,
+            items: {
+              type: 'object',
+              required: ['depth', 'before', 'now', 'unit', 'line'],
+              properties: {
+                depth: { type: 'integer', minimum: 0, maximum: LIMITS.pseudoDepth },
+                before: { type: ['string', 'null'], maxLength: LIMITS.pseudoLine },
+                now: { type: ['string', 'null'], maxLength: LIMITS.pseudoLine },
+                unit: { type: 'string' },
+                line: { type: 'string', pattern: '^[NO][0-9]+$' },
+              },
+            },
+          },
         },
       },
     },

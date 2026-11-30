@@ -1,6 +1,6 @@
 // The Summary tab: the open unit, the list's filters, the reader's verdicts.
 
-import { type ConcernMark, getState, type SignalFilter, update } from '../store.ts';
+import { commit, type ConcernMark, getState, type SignalFilter, update } from '../store.ts';
 import type { Unit } from '../model/signals.ts';
 import { currentUnit, listModel } from '../model/summaryList.ts';
 import { jumpToLine, landOn, stampWatcher } from './views.ts';
@@ -37,7 +37,20 @@ export function reviewInWorktree(): Promise<boolean> {
 }
 
 export function showOverview(): void {
-  update({ summaryUnit: null });
+  update({ summaryUnit: null, summaryFlow: null });
+}
+
+/** A flow's page: its algorithm, over the overview (summaryPage shows it only while it has one). */
+export function openSummaryFlow(flow: string): void {
+  update({ summaryUnit: null, summaryFlow: flow });
+}
+
+/** A step of a flow's algorithm: its unit open, and the cited line landed on as a cite in the unit is. */
+export function openCited(unitId: string, label: string): void {
+  openSummaryUnit(unitId);
+  // the unit's rows must be drawn before the line can be found in them
+  commit({});
+  flashCited(label);
 }
 
 export function stepSummary(direction: number): void {

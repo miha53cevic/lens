@@ -142,6 +142,7 @@ test('a value that does not check is skipped and reported, with its path; the re
     folds: { logging: 'yes', guard: false, import: 2.5, loging: 1 },
     exclude: ['a', 4],
     selfChecks: 'on',
+    pseudocode: 1,
     callPatterns: [{ category: 'audit', receivers: ['audit'], method: ['x'] }],
   });
   const config = loadConfig(dir);
@@ -152,12 +153,14 @@ test('a value that does not check is skipped and reported, with its path; the re
   assert.equal(config.folds.import, 0);
   assert.ok(!('loging' in config.folds), 'a category nothing makes is skipped too');
   assert.equal(config.selfChecks, false);
+  assert.equal(config.pseudocode, false);
   assert.ok(config.exclude.includes('a'));
   assert.equal(config.callPatterns.length, 2, 'a pattern with a problem is dropped whole');
   assert.deepEqual(problemsOf(dir), [
     'foldLevel: must be a whole number from -1 (fold nothing) to 3, not 7',
     'theme: must be a text, not 3',
     'selfChecks: must be true or false, not "on"',
+    'pseudocode: must be true or false, not 1',
     'folds.logging: must be a score from 0 to 3, or false, not "yes"',
     'folds.import: must be a score from 0 to 3, or false, not 2.5',
     'exclude[1]: must be a text, not 4',

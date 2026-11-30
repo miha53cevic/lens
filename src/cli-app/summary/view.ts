@@ -15,6 +15,7 @@ import {
   type ChangeRow,
   type Concern,
   type Flow,
+  type PseudocodeRow,
   type SelfCheck,
   type SequenceStep,
   type StoredSummary,
@@ -96,6 +97,15 @@ export interface SummaryView {
   sequences: SequenceView[];
   /** Questions to check your understanding with, in the flows' order */
   checks: SelfCheckView[];
+  /** Flows as algorithms, before and now, in the flows' order: what each flow's page shows */
+  pseudocode: PseudocodeView[];
+}
+
+export interface PseudocodeView {
+  flow: string;
+  rows: PseudocodeRow[];
+  /** Some unit it cites changed since it was written: steps may no longer hold */
+  stale: boolean;
 }
 
 export type SelfCheckView = Omit<SelfCheck, 'hash'> & {
@@ -165,7 +175,27 @@ export function buildSummaryView(opts: {
       : null,
     ...drawings(stored, opts.units),
     checks: checkViews(stored, opts.units, flows),
+    pseudocode: pseudocodeViews(stored, opts.units, flows),
   };
+}
+
+/**
+ * The stored algorithms whose flow is still there, as drawings are kept: one whose cited units have all
+ * changed since is gone, one with some changed is stale.
+ */
+function pseudocodeViews(stored: StoredSummary | null, units: Unit[], flows: Flow[]): PseudocodeView[] {
+  // by place too: a row cites lines, which a unit that moved has elsewhere
+  const hashes = new Map(units.map((unit) => [unit.id, placedHash(unit)]));
+  const order = new Map(flows.map((flow, flowIndex) => [flow.title, flowIndex]));
+  return (stored?.pseudocode ?? [])
+    .filter((algorithm) => order.has(algorithm.flow))
+    .flatMap((algorithm) => {
+      const cited = Object.entries(algorithm.units);
+      const current = cited.filter(([id, hash]) => hashes.get(id) === hash).length;
+      if (current === 0) return [];
+      return [{ flow: algorithm.flow, rows: algorithm.rows, stale: current < cited.length }];
+    })
+    .toSorted((one, other) => order.get(one.flow)! - order.get(other.flow)!);
 }
 
 /** The stored self-checks whose unit and flow are still there. */

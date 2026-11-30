@@ -129,6 +129,27 @@ export interface SelfCheck {
   hash: string;
 }
 
+/**
+ * One step of a flow's algorithm: the same step before and now, side by side. `before` null is a new
+ * step, `now` null a removed one; the viewer reads the change from that, the agent never marks it.
+ */
+export interface PseudocodeRow {
+  depth: number;
+  before: string | null;
+  now: string | null;
+  /** The unit and line the step describes: N<line> when it has `now`, else O<line> */
+  unit: string;
+  line: string;
+}
+
+export interface StoredPseudocode {
+  /** The flow's title */
+  flow: string;
+  rows: PseudocodeRow[];
+  /** Each cited unit's placed hash when written: it goes stale when one moves on */
+  units: Record<string, string>;
+}
+
 export type StoredUnit = UnitSummary & { hash: string; anchor: Anchor };
 
 export interface StoredSummary {
@@ -149,6 +170,9 @@ export interface StoredSummary {
   checks?: SelfCheck[];
   /** unitSetHash of the diff a whole-diff pass that asked for self-checks was submitted for */
   checked?: string;
+  pseudocode?: StoredPseudocode[];
+  /** unitSetHash of the diff a whole-diff pass that asked for pseudocode was submitted for */
+  pseudocoded?: string;
 }
 
 /** One hash for the whole diff: any unit added, dropped, changed or moved moves it. */
@@ -195,6 +219,8 @@ export interface Bundle {
   drawings?: boolean;
   /** This pass asks for self-checks (the reader turned them on) */
   checks?: boolean;
+  /** This pass asks for flows as pseudocode (the reader turned it on) */
+  pseudocode?: boolean;
 }
 
 /** A diff needs flows once two of its units tell a story: lens's own Housekeeping units don't. */
@@ -208,7 +234,8 @@ export function wholeDiffLeft(bundle: Bundle, stored: StoredSummary): boolean {
   const flowsMissing = stored.flows.length === 0 && needsFlows(bundle.units);
   const undrawn = !!bundle.drawings && stored.drawn !== hash;
   const unchecked = !!bundle.checks && stored.checked !== hash;
-  return stored.overview?.hash !== hash || flowsMissing || undrawn || unchecked;
+  const unwritten = !!bundle.pseudocode && stored.pseudocoded !== hash;
+  return stored.overview?.hash !== hash || flowsMissing || undrawn || unchecked || unwritten;
 }
 
 export function lensDir(root: string): string {

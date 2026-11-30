@@ -9,6 +9,7 @@ import { plural } from '../../../shared.ts';
 import { AgentOverview } from './AgentOverview.tsx';
 import { RealConcerns } from './RealConcerns.tsx';
 import { SelfChecks } from './SelfChecks.tsx';
+import { ReadAsAlgorithms } from './ReadAsAlgorithms.tsx';
 import { Drawings } from '../Drawings/index.tsx';
 import { SignalIcon } from '../../SignalIcon.tsx';
 import { Tag } from '../../../../ui/Tag.tsx';
@@ -61,6 +62,7 @@ export function Overview() {
       )}
       <RealConcerns />
       <AgentOverview summary={summary} anySummarized={list.summarized > 0} checking={checking} />
+      <ReadAsAlgorithms />
       <Drawings unitId={null} />
       <SelfChecks />
     </div>

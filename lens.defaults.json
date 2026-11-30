@@ -39,6 +39,7 @@
 
   "buildPreviews": true,
   "selfChecks": false,
+  "pseudocode": false,
   "typescriptLsp": false,
   "timings": true,
   "agent": null,

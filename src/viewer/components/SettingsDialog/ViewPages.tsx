@@ -15,7 +15,14 @@ import {
   stepCodeSize,
   stepUiZoom,
 } from '../../actions/prefs.ts';
-import { setAgent, setBuildPreviews, setPrCli, setSelfChecks, setTypescriptLsp } from '../../actions/previews.ts';
+import {
+  setAgent,
+  setBuildPreviews,
+  setPrCli,
+  setPseudocode,
+  setSelfChecks,
+  setTypescriptLsp,
+} from '../../actions/previews.ts';
 import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
@@ -59,6 +66,7 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     hasSummary: state.data.summary !== null,
     buildPreviews: state.data.buildPreviews,
     selfChecks: state.data.selfChecks,
+    pseudocode: state.data.pseudocode,
     typescriptLsp: state.data.typescriptLsp,
     timings: state.data.timings,
     agent: state.data.agent,
@@ -272,6 +280,13 @@ export function ViewPages({ page }: { page: SettingsPage }) {
               hint="a name's type on hover, ⌘- or Ctrl-click to its definition (TypeScript 7, shipped with lens)"
             >
               <Switch id='typescript-lsp' checked={view.typescriptLsp} onChange={setTypescriptLsp} />
+            </SettingRow>
+            <SettingRow
+              label='Algorithms'
+              htmlFor='pseudocode'
+              hint="the summary writes each flow as pseudocode, before and now, on the flow's own page"
+            >
+              <Switch id='pseudocode' checked={view.pseudocode} onChange={setPseudocode} />
             </SettingRow>
             <SettingRow label='Agent' htmlFor='agent' hint='lens runs it itself, or yours runs the skills'>
               <Select

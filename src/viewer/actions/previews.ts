@@ -65,6 +65,15 @@ export function setPrCli(prCli: PrCliId | null): Promise<boolean> {
   });
 }
 
+/** The switch: summary mode asks the agent for each flow as pseudocode, and flows with one get a page. */
+export function setPseudocode(on: boolean): Promise<boolean> {
+  return tracked({ id: 'pseudocode', label: 'Saving Algorithms…', failed: "Couldn't save Algorithms" }, async () => {
+    await api('POST /api/settings', { body: { pseudocode: on } });
+    update((state) => ({ data: { ...state.data, pseudocode: on } }));
+    noteDone(on ? 'Algorithms on' : 'Algorithms off', on ? 'your agent writes them on its next summary' : undefined);
+  });
+}
+
 /** The switch: summary mode asks the agent for questions to check your understanding with. */
 export function setSelfChecks(on: boolean): Promise<boolean> {
   return tracked(

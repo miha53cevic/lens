@@ -1,7 +1,7 @@
 // The Summary tab's list: flows by priority, filters, the open unit and the page it shows.
 
 import type { Flow } from '../../cli-app/summary/store.ts';
-import type { SummaryView } from '../../cli-app/summary/view.ts';
+import type { PseudocodeView, SummaryView } from '../../cli-app/summary/view.ts';
 import type { ReaderNote } from '../../cli-app/notes/store.ts';
 import type { ViewerPayload } from '../../cli-app/render/web/server.ts';
 import type { LensState, SignalFilter } from '../store.ts';
@@ -193,7 +193,17 @@ export function currentUnit(state: LensState): Unit | null {
   return list ? unitById(state.data.summary, list.activeId) : null;
 }
 
-/** What the Summary pane shows: the overview (where the tab opens, summarized or not), or one change. */
-export function summaryPage(state: LensState): 'overview' | 'unit' {
-  return state.summaryUnit === null ? 'overview' : 'unit';
+/**
+ * What the Summary pane shows: the overview (where the tab opens, summarized or not), a flow's page
+ * (its algorithm, while pseudocode is on and the flow has one), or one change.
+ */
+export function summaryPage(state: LensState): 'overview' | 'flow' | 'unit' {
+  if (state.summaryUnit !== null) return 'unit';
+  return state.summaryFlow !== null && flowAlgorithm(state, state.summaryFlow) ? 'flow' : 'overview';
+}
+
+/** A flow's algorithm, when the reader has pseudocode on and the summary has one for it. */
+export function flowAlgorithm(state: LensState, flow: string): PseudocodeView | null {
+  if (!state.data.pseudocode) return null;
+  return state.data.summary?.pseudocode.find((algorithm) => algorithm.flow === flow) ?? null;
 }
