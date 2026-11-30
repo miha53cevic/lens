@@ -7,7 +7,7 @@ import { fileSpans } from '../rows.ts';
 import { revealIfTest, visibleActive, withTab } from './tabs.ts';
 import { openFoldAround } from './folds.ts';
 import { revealInTree } from './tree.ts';
-import { isBusy } from '../model/status.ts';
+import { isBusy, runGoing } from '../model/status.ts';
 import type { Watcher } from '../../ui/poll.ts';
 import { api, noteDone, reach, tracked } from './status.ts';
 import { measure } from './timings.ts';
@@ -29,16 +29,20 @@ export function setView(view: View): void {
   }
 }
 
-/** `branch`: another branch was checked out, and the summary is read under its key now */
-async function loadSummary(branch = false): Promise<void> {
+/**
+ * `branch`: another branch was checked out, and the summary is read under its key now.
+ * `partial`: a write of a run still going; the run is the status, so nothing is said of it.
+ */
+async function loadSummary(why: 'new' | 'branch' | 'partial' = 'new'): Promise<void> {
   await tracked(
     { id: 'summary', label: 'Loading the new summary…', failed: "Couldn't load the new summary" },
     async () => {
       const summary = await api('GET /api/summary');
       // only once it's loaded: a failed load is tried again
       update((state) => ({ summaryDot: false, data: summary ? { ...state.data, summary } : state.data }));
-      if (branch) noteDone('Another branch is checked out: the summary is read for it');
-      else noteDone(summary && summary.stamp === null ? 'The summary was cleared' : 'New summary loaded');
+      if (why === 'branch') noteDone('Another branch is checked out: the summary is read for it');
+      else if (why === 'new')
+        noteDone(summary && summary.stamp === null ? 'The summary was cleared' : 'New summary loaded');
     },
   );
 }
@@ -69,13 +73,16 @@ export async function checkStamp(): Promise<void> {
     // another branch checked out: its summary, and whether to check one out first, in either view
     // (nothing new is waiting, so no dot)
     if (data.summary && stamp.key && stamp.key !== data.summary.key) {
-      await loadSummary(true);
+      await loadSummary('branch');
       return;
     }
     // null too: the summary was cleared, here or from another viewer of the same repository
+    // a run writes summary.json at every step (prepare, each submit): while it goes, the Summary
+    // tab takes each write as it lands, and "New summary waiting" waits for the run's end
     if (data.summary && stamp.summary !== data.summary.stamp) {
-      if (view === 'summary') await loadSummary();
-      else if (!summaryDot) update({ summaryDot: true });
+      const going = runGoing(getState()) !== null;
+      if (view === 'summary') await loadSummary(going ? 'partial' : 'new');
+      else if (!going && !summaryDot) update({ summaryDot: true });
     }
   } catch {
     /* server gone — nothing to do */

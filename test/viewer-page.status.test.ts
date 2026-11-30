@@ -152,6 +152,38 @@ pageTest("the agent's summary run is the status while it goes: units in, then th
   assert.notEqual(status().label, 'Agent writing summary…', 'the run is done');
 });
 
+pageTest("a run's writes along the way aren't a new summary waiting: its end is", async () => {
+  const notices = () => $$('#status-bar [data-part="status-notices"] > *').map((notice) => notice.textContent);
+  const writing = { kind: 'working', label: 'Agent writing summary…', detail: '12 of 30 units' };
+  let building: unknown = { done: 12, total: 30, stage: 'changes', drawings: false, quietMs: 1000 };
+  // a submit merged into summary.json while the run goes on
+  const undo = answering((path) =>
+    path === '/api/stamp'
+      ? new Response(JSON.stringify({ summary: payload.summary!.stamp! + 1, change: payload.changeStamp, building }))
+      : undefined,
+  );
+  window.dispatchEvent(new Event('focus'));
+  await settle();
+  assert.deepEqual(notices(), [], 'the Code view: nothing waits yet');
+  assert.equal($$('#summary-dot').length, 0);
+  assert.deepEqual(status(), writing);
+  // the Summary tab takes the write as it lands, and the run stays the status
+  await click($('#view-summary'));
+  await settle();
+  assert.ok($('#summary-pane [data-part="sum-headline"]'));
+  assert.deepEqual(status(), writing, 'no "New summary loaded" mid-run');
+  await click($('#view-code'));
+  await settle();
+  window.dispatchEvent(new Event('focus'));
+  await settle();
+  assert.deepEqual(notices(), []);
+  building = null;
+  window.dispatchEvent(new Event('focus'));
+  await settle();
+  undo();
+  assert.deepEqual(notices(), ['New summary waiting'], 'the run is done');
+});
+
 test("a run going over a written overview is only the status bar's, and a stalled one goes back to saying what to run", async () => {
   const summary = payload.summary!;
   const data: ViewerPayload = {
