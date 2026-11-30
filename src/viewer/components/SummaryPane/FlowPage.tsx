@@ -2,7 +2,7 @@ import { useLens } from '../../store.ts';
 import { flowAlgorithm } from '../../model/summaryList.ts';
 import { plural } from '../../shared.ts';
 import { AgentText } from '../AgentText.tsx';
-import { Algorithm } from './Algorithm.tsx';
+import { Algorithm } from './Algorithm/index.tsx';
 import { SUMMARY_COLUMN } from './const.ts';
 
 /** A flow's own page: why it matters, its reading path, and the flow as an algorithm. */
