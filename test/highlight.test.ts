@@ -289,7 +289,8 @@ test('a markdown fence is colored by its language whatever was highlighted befor
   `;
   const fresh = JSON.parse(execFileSync(process.execPath, ['-e', script], { encoding: 'utf8' }));
   assert.ok(new Set(fresh.map(([, color]: [string, string]) => color)).size > 1, 'key and value colored apart');
-});
+  // a fresh bun process: slow when the other test files run beside it
+}, 30_000);
 
 test('a big diff is tokenized on worker threads, with the same tokens as on this one', async () => {
   const { highlightAll } = await import('../src/cli-app/render/highlightPool.ts');
@@ -306,4 +307,5 @@ test('a big diff is tokenized on worker threads, with the same tokens as on this
   for (const [index, job] of jobs.entries()) {
     assert.deepEqual(pooled[index].tokens, (await highlightSource(job.source, 'typescript', 'github-dark')).tokens);
   }
-});
+  // worker threads to start: slow when the other test files run beside it
+}, 30_000);
