@@ -29,8 +29,10 @@ import {
   momentRows,
   oneSide,
   rowMark,
+  stepCite,
   stepParts,
 } from '../src/viewer/model/pseudocode.ts';
+import { opensBlock } from '../src/cli-app/summary/pseudocode.ts';
 
 test("the viewer's browser code bundles into one script and one stylesheet, both safe to inline", async () => {
   const { script, css } = await bundleViewer();
@@ -466,6 +468,14 @@ test("pseudocode: a row's sides say what happened to the step; a step's parts ar
   assert.equal(oneSide([row('a', 'a'), row(null, 'b')]), null);
   assert.equal(algorithmCounts([row('a', 'a'), row(null, 'b'), row('c', 'd')]), '3 steps, 2 changed');
   assert.equal(algorithmCounts([row(null, 'a')]), 'new flow · 1 step');
+  assert.equal(stepCite({ unit: 'src/orders.ts#findOrders', line: 'N10' }), 'orders N10');
+  assert.deepEqual(
+    ['if the tab is open:', 'else if x', 'on click:', 'every minute', 'ifs and buts', 'once:', 'click on it'].map(
+      opensBlock,
+    ),
+    [true, true, true, true, false, true, false],
+    'a block opens on a whole word at the start only',
+  );
   assert.deepEqual(stepParts('else if the tab is open: skip it'), [
     { text: 'else if', keyword: true },
     { text: ' the tab is open: ' },

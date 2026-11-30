@@ -2,6 +2,7 @@
 // blocks, and each step's control words and names.
 
 import type { PseudocodeRow } from '../../cli-app/summary/store.ts';
+import { PSEUDO_CONTROL, PSEUDO_ENTRIES } from '../../cli-app/summary/pseudocode.ts';
 
 /** What happened to a step; the agent never writes it, the row's sides say it. */
 export type RowMark = 'added' | 'removed' | 'changed' | 'same';
@@ -38,12 +39,11 @@ export function algorithmCounts(rows: Pick<PseudocodeRow, 'before' | 'now'>[]): 
   return steps + ', ' + changed + ' changed';
 }
 
-// longest first: "else if" before "else", "for each" before a bare word. These read as control
-// flow wherever they stand; an entry point's word only at a step's start ("click on a step" isn't one).
-const ANYWHERE = ['else if', 'for each', 'if', 'else', 'while', 'return', 'stop', 'skip'];
-const LEADING = ['on', 'when', 'every', 'once'];
-const KEYWORD = new RegExp(`\\b(${ANYWHERE.join('|')})\\b|^(${LEADING.join('|')})\\b`, 'gi');
-/** A depth-0 step that starts a run: the algorithm's blocks start at each */
+// Control words read as control flow wherever they stand (longest first: "else if" before "else");
+// an entry's word only at a step's start ("click on a step" isn't one).
+const ANYWHERE = [...PSEUDO_CONTROL, 'return', 'stop', 'skip'];
+const KEYWORD = new RegExp(`\\b(${ANYWHERE.join('|')})\\b|^(${PSEUDO_ENTRIES.join('|')})\\b`, 'gi');
+/** A depth-0 step that starts a run: the algorithm's blocks start at each (a schedule's `every` / `once` doesn't) */
 const TRIGGER = /^(on|when)\b/i;
 
 /** A stretch of a step's text: a control word, a name (in backticks), or neither */
@@ -136,4 +136,17 @@ export function algorithmBlocks(rows: PseudocodeRow[], moment: 'before' | 'now')
       if (all.every((step) => step.mark === whole)) block.whole = whole;
     }
   return blocks;
+}
+
+/** Where a step points, as its hover shows it: the cited file's name without extension, and the line ("orders N10") */
+export function stepCite(row: Pick<PseudocodeRow, 'unit' | 'line'>): string {
+  return (
+    row.unit
+      .split('#')[0]
+      .split('/')
+      .pop()!
+      .replace(/\.[^.]+$/, '') +
+    ' ' +
+    row.line
+  );
 }

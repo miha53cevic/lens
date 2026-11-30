@@ -5,6 +5,7 @@ import { citeableLabels, removalAnchors, type Unit } from './units.ts';
 import { PREVIEW_MAX_BYTES } from './previews.ts';
 import { fitStored } from './fit.ts';
 import { MAX_USAGES, usagesOutside, type Usages } from './usages.ts';
+import { PSEUDO_BLOCKS } from './pseudocode.ts';
 import {
   bundleDir,
   HOUSEKEEPING,
@@ -515,14 +516,6 @@ function checkRules(input: PrepareInput): string {
 (≤${LIMITS.checkQuestion}), answer (≤${LIMITS.checkAnswer}), unit, line}. Ask what someone who read the change can answer and someone who
 skimmed it can't: what happens in a concrete situation, what would break if a line went. Not trivia about names. \`line\` is a line of \`unit\` (N… or O…) where the answer shows.
 `;
-}
-
-/** The words that open a block in pseudocode: only a step starting with one may have steps indented under it */
-export const PSEUDO_BLOCKS = ['else if', 'for each', 'if', 'else', 'while', 'on', 'when', 'every', 'once'];
-
-/** Whether a step opens a block (`PSEUDO_BLOCKS`), so the rows under it are its body */
-export function opensBlock(step: string): boolean {
-  return new RegExp(`^(${PSEUDO_BLOCKS.join('|')})(?=[\\s:;,]|$)`, 'i').test(step);
 }
 
 /** Each flow as an algorithm, before and now, while the reader has turned pseudocode on. */

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
-import { LIMITS, opensBlock, PSEUDO_BLOCKS } from './bundle.ts';
+import { LIMITS } from './bundle.ts';
+import { opensBlock, PSEUDO_BLOCKS } from './pseudocode.ts';
 import { checkCaller, isShownLine } from './fit.ts';
 import { placedHash } from './units.ts';
 import { assetName, CHANGE_MARKS, PREVIEW_MAX_BYTES, previewProblems } from './previews.ts';
