@@ -10,7 +10,7 @@ import { api, tracked } from './status.ts';
 import { check } from '../../ui/poll.ts';
 
 export function openSummaryUnit(unitId: string): void {
-  if (!openInInbox(unitId)) update({ summaryUnit: unitId });
+  if (!openInInbox(unitId)) update({ summaryUnit: unitId, summaryFlow: null });
 }
 
 /** The picked agent starts writing the summary; the stamp poll follows the run from there. */

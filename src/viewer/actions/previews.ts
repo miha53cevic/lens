@@ -120,7 +120,7 @@ export function openUnitFromPreview(unitId: string, title: string): void {
   const heights = new Map(
     previewCards().map((candidate) => [candidate.dataset.preview, cardFrame(candidate)?.style.height]),
   );
-  commit({ summaryUnit: unitId });
+  commit({ summaryUnit: unitId, summaryFlow: null });
   for (const candidate of previewCards()) {
     const frame = cardFrame(candidate);
     const height = heights.get(candidate.dataset.preview);

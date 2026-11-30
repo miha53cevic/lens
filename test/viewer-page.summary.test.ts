@@ -684,6 +684,12 @@ test("Algorithms: a flow's title opens its page, a step its line; the Overview l
     await click($$('[data-part="flow-page"] [data-part="algo-row"]')[1]);
     assert.equal($('#summary-pane').dataset.unit, findOrdersId());
     assert.ok($('[data-part="unit-code"] .row[data-line="10"]').classList.contains('flash'));
+    // nothing left to read lands on the overview, not on the flow's page left before the unit opened
+    await key('m');
+    await key('m');
+    await settle();
+    assert.equal($$('[data-part="flow-page"]').length, 0);
+    assert.ok($('[data-part="read-as-algorithms"]'));
 
     // g: the overview, not the flow's page; a new flow has one column, and says it may be stale
     await key('g');

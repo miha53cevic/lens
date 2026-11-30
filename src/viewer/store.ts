@@ -135,7 +135,7 @@ export interface LensState {
   // Summary tab
   /** The open unit's id; null: the overview (the tab opens there) */
   summaryUnit: string | null;
-  /** With no unit open, the flow whose page is shown (its title) over the overview; null: the overview */
+  /** With no unit open, the flow whose page is shown (its title) over the overview; null: the overview. Opening a unit clears it, so closing one never lands on a page left earlier */
   summaryFlow: string | null;
   /** A newer summary waits on the server */
   summaryDot: boolean;

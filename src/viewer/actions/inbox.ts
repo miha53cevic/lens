@@ -72,6 +72,7 @@ export function openInInbox(unitId: string): boolean {
   if (flow.open && !inRead) return false;
   commit((state) => ({
     summaryUnit: unitId,
+    summaryFlow: null,
     inboxFlowOpen: flow.open ? state.inboxFlowOpen : new Map(state.inboxFlowOpen).set(key, true),
     inboxReadOpen: inRead ? new Set(state.inboxReadOpen).add(key) : state.inboxReadOpen,
   }));
@@ -134,7 +135,7 @@ export function inboxMark(state: LensState, unit: Unit, viewedUnits: ReadonlySet
   if (finished && key !== null) flowOpen.set(key, true);
   if (nextKey !== null) flowOpen.set(nextKey, true);
   return {
-    patch: { summaryUnit: next, inboxFlowOpen: flowOpen },
+    patch: { summaryUnit: next, summaryFlow: null, inboxFlowOpen: flowOpen },
     done: () => {
       slide();
       if (nextFolded) playOpened(flowBody(nextKey));
