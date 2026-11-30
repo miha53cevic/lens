@@ -22,6 +22,7 @@
     "test": "bun run typecheck && bun run format:check && bun test --parallel test/",
     "app": "bun --bun electron-forge start",
     "app:dist": "bun --bun electron-forge package",
+    "app:zip": "bun run app:dist && bun scripts/zip.ts",
     "app:smoke": "bun scripts/smoke.ts",
     "app:icons": "bun scripts/icons.ts"
   },
