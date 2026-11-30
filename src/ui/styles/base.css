@@ -14,7 +14,6 @@
     color: var(--text);
     font-family: var(--font-sans);
     font-size: var(--text-md);
-    -webkit-font-smoothing: antialiased;
   }
 
   /* React's root: its children lay out as the body's own */
