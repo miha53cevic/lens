@@ -620,7 +620,11 @@ function withPseudocode(on = true): ViewerPayload {
       pseudocode: [
         {
           flow: 'Orders',
-          rows: [step(0, 'list the orders', 'list the orders'), step(1, null, 'stop at 50')],
+          rows: [
+            step(0, 'list the orders', 'list the orders'),
+            step(1, null, 'stop at 50'),
+            step(0, 'sort them', 'sort them by date'),
+          ],
           stale: false,
         },
         { flow: 'Fresh', rows: [step(0, null, 'start'), step(1, null, 'finish')], stale: true },
@@ -646,8 +650,17 @@ test("Algorithms: a flow's title opens its page, a step its line; the Overview l
     assert.equal($('[data-part="flow-title"]').textContent, 'Orders');
     assert.deepEqual(
       $$('[data-part="flow-page"] [data-part="algo-row"]').map((row) => row.dataset.mark),
-      ['same', 'added'],
+      ['same', 'added', 'changed'],
+      'Now first',
     );
+    // Before shows the algorithm as it was: the new step isn't in it
+    await click($('[data-part="algorithm"] [data-part="seg"] [data-value="before"]'));
+    assert.equal($('[data-part="algorithm"]').dataset.moment, 'before');
+    assert.deepEqual(
+      $$('[data-part="flow-page"] [data-part="algo-row"]').map((row) => row.dataset.mark),
+      ['same', 'changed'],
+    );
+    await click($('[data-part="algorithm"] [data-part="seg"] [data-value="now"]'));
     assert.equal(orders().hasAttribute('data-open'), folded, 'not folded or unfolded');
     assert.ok(orders().hasAttribute('data-flow-page'), 'its section shows the page is open');
     assert.ok(!$('[data-part="sum-overview-item"]').hasAttribute('data-active'), 'the overview is not');
@@ -656,6 +669,16 @@ test("Algorithms: a flow's title opens its page, a step its line; the Overview l
     await click(orders().querySelector('[data-part="n"]')!);
     assert.notEqual(orders().hasAttribute('data-open'), folded);
     assert.ok($('[data-part="flow-page"]'), 'and the page stays');
+
+    // expanded, it fills a dialog with the same controls; a step there closes it and opens its line
+    await click($('[data-part="algorithm"] [data-part="drawing-expand"]'));
+    const dialog = $('[data-part="drawing-dialog"]');
+    assert.ok(dialog.querySelector('[data-part="seg"]'), 'Before / Now in its head');
+    assert.equal(dialog.querySelectorAll('[data-part="algo-row"]').length, 3);
+    await click(dialog.querySelectorAll('[data-part="algo-row"]')[1]);
+    assert.equal($$('[data-part="drawing-dialog"]').length, 0);
+    assert.equal($('#summary-pane').dataset.unit, findOrdersId());
+    await click(orders().querySelector('[data-part="t"]')!);
 
     // a step opens its unit at the line it cites
     await click($$('[data-part="flow-page"] [data-part="algo-row"]')[1]);

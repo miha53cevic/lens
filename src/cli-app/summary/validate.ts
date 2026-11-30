@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
-import { LIMITS } from './bundle.ts';
+import { LIMITS, opensBlock, PSEUDO_BLOCKS } from './bundle.ts';
 import { checkCaller, isShownLine } from './fit.ts';
 import { placedHash } from './units.ts';
 import { assetName, CHANGE_MARKS, PREVIEW_MAX_BYTES, previewProblems } from './previews.ts';
@@ -302,6 +302,11 @@ function keepPseudocode(
         `"${title}" shows no change of ${left.map((id) => `\`${id}\``).join(', ')}: give each changed unit a new, changed or removed row`,
       );
     rows.forEach((row, rowIndex) => {
+      const above = rows[rowIndex - 1];
+      if (above && row.depth > above.depth && ![above.before, above.now].some((step) => step && opensBlock(step)))
+        advice.push(
+          `"${title}" rows[${rowIndex}] is indented under a step that opens no block: indent only under ${PSEUDO_BLOCKS.join(' / ')}`,
+        );
       const next = rows[rowIndex + 1];
       if (row.now === null && next && next.before === null && next.depth === row.depth)
         advice.push(

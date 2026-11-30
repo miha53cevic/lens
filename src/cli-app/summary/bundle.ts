@@ -517,25 +517,56 @@ skimmed it can't: what happens in a concrete situation, what would break if a li
 `;
 }
 
+/** The words that open a block in pseudocode: only a step starting with one may have steps indented under it */
+export const PSEUDO_BLOCKS = ['else if', 'for each', 'if', 'else', 'while', 'on', 'when', 'every', 'once'];
+
+/** Whether a step opens a block (`PSEUDO_BLOCKS`), so the rows under it are its body */
+export function opensBlock(step: string): boolean {
+  return new RegExp(`^(${PSEUDO_BLOCKS.join('|')})(?=[\\s:;,]|$)`, 'i').test(step);
+}
+
 /** Each flow as an algorithm, before and now, while the reader has turned pseudocode on. */
 function pseudocodeRules(input: PrepareInput): string {
   if (!input.pseudocode) return '';
   return `
 ## Pseudocode
 \`pseudocode\`: one per flow a reviewer must understand (not "${HOUSEKEEPING}", none for a mechanical priority-3 flow):
-{flow (its title), rows: [{depth, before, now, unit, line}]}. Write the flow as an algorithm someone who never
-reads the code can follow, in the order it runs, across its units. The reader sees Before and Now side by side.
-- Plain English, one step per row, indented by \`depth\` (0–${LIMITS.pseudoDepth}, at most one more than the row above).
-  Start a step with if / else / for each / while / return / stop / skip / on when it is one. Name things by
-  what they are ("the notes file"), not by variables. ≤${LIMITS.pseudoLine} characters a side.
-- Each row is the same step before and now. Write the same text on both sides when it didn't change;
-  \`before\`: null for a new step, \`now\`: null for a removed one. Keep a changed step on one row, never a
-  removed row and an added one.
+{flow (its title), rows: [{depth, before, now, unit, line}]}. Write the flow as the algorithm it runs, the way a
+textbook writes one: someone who never reads the code follows it top to bottom and knows what the program does,
+and what it does differently now. The reader sees Before and Now side by side.
+- It is one run, in the order it happens. Start with what sets it off, at depth 0: "on submit:", "when the
+  reader clicks a step:". A flow with several entry points has an \`on …:\` row at depth 0 for each, its
+  steps under it. Don't list places in the code, settings or schemas as steps; they happen inside a step.
+- \`depth\` (0–${LIMITS.pseudoDepth}, at most one more than the row above) is control flow only: a row is deeper than the one
+  above it only when it is that row's body, and that row starts with ${PSEUDO_BLOCKS.join(' / ')}
+  and ends with ":". Never indent a step to say it is a detail of the one above; write it at the same depth.
+- A step is an action, verb first ("read the notes file", "show the page", "return the count"), or a control
+  line ("if the flow has no algorithm:", "for each row:"). Say what it does, not why, and not what the code is
+  ("the schema describes…"). Name things by what they are ("the notes file"), not by variables; put only what
+  the reader would type or search for in backticks (a key \`g\`, a command \`lens ask\`, a file \`.lens.json\`),
+  drawn as code. Keep conditions concrete ("if the row cites no line:", not "if it's bad:"). ≤${LIMITS.pseudoLine}
+  characters a side.
+- A step that doesn't fit in ${LIMITS.pseudoLine} characters is more than one step: split "A or B" into a row for
+  each, and nest "A and B" as "if A:" with "if B: …" under it. Shorten what didn't change, never what changed:
+  every condition and outcome of a changed step stays.
+- Each side reads on its own: never "those", "the same", "too", "also" or "as before" to point at the other
+  side. A changed step is written whole on both sides, worded the same except for what changed, so the
+  difference is the change.
+- Each row is the same step before and now: the same text on both sides when it didn't change; \`before\`: null
+  for a new step, \`now\`: null for a removed one. Keep a changed step on one row, never a removed row and an
+  added one.
 - Every row cites the line it describes: \`unit\` (one of the tasks' units) and \`line\` of it (N… for a row with
   \`now\`, O… for a removed row). Code outside the units can't be cited: start at the flow's first changed unit.
 - Every changed behavior gets its own row, however long the flow (up to ${LIMITS.pseudoRows} rows); compress only what
   didn't change ("check the input" for ten unchanged checks). Each unit of the flow with changed lines is
   cited by a new, changed or removed row. Leave out logging, types and plumbing unless the change is about them.
+
+For example, a flow where a page now loads its orders 50 at a time:
+  0  on opening the orders page:            | on opening the orders page:
+  1    read every order                     | read the first 50 orders
+  1    —                                    | if there are more:
+  2    —                                    |   show a "Load more" button
+  1    show the orders, newest first        | show the orders, newest first
 `;
 }
 

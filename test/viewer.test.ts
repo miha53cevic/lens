@@ -23,7 +23,14 @@ import { revealScroll } from '../src/viewer/model/reveal.ts';
 import { fuzzyPath } from '../src/viewer/model/fuzzy.ts';
 import type { FileFoldModel, RemovedBlock } from '../src/cli-app/model.ts';
 import type { ViewUnit } from '../src/cli-app/summary/view.ts';
-import { algorithmCounts, oneSide, rowMark, splitKeyword } from '../src/viewer/model/pseudocode.ts';
+import {
+  algorithmBlocks,
+  algorithmCounts,
+  momentRows,
+  oneSide,
+  rowMark,
+  stepParts,
+} from '../src/viewer/model/pseudocode.ts';
 
 test("the viewer's browser code bundles into one script and one stylesheet, both safe to inline", async () => {
   const { script, css } = await bundleViewer();
@@ -435,7 +442,7 @@ test("fuzzyPath: the query's characters in order, a run and the file's name scor
   assert.ok(index > other, "the query's tail in the name: index.tsx over GroupHead.tsx");
 });
 
-test("pseudocode: a row's sides say what happened to the step, and its leading keyword is split off", () => {
+test("pseudocode: a row's sides say what happened to the step; a step's parts are its control words and names", () => {
   const row = (before: string | null, now: string | null) => ({ before, now });
   assert.deepEqual([row('a', 'a'), row(null, 'a'), row('a', null), row('a', 'b')].map(rowMark), [
     'same',
@@ -443,17 +450,87 @@ test("pseudocode: a row's sides say what happened to the step, and its leading k
     'removed',
     'changed',
   ]);
+  const steps = [row('a', 'a'), row(null, 'b'), row('c', null), row('d', 'e')];
+  assert.deepEqual(
+    momentRows(steps, 'now').map(({ index }) => index),
+    [0, 1, 3],
+    'Now leaves out removed steps',
+  );
+  assert.deepEqual(
+    momentRows(steps, 'before').map(({ index }) => index),
+    [0, 2, 3],
+    'Before leaves out new ones',
+  );
   assert.equal(oneSide([row(null, 'a'), row(null, 'b')]), 'new');
   assert.equal(oneSide([row('a', null)]), 'removed');
   assert.equal(oneSide([row('a', 'a'), row(null, 'b')]), null);
   assert.equal(algorithmCounts([row('a', 'a'), row(null, 'b'), row('c', 'd')]), '3 steps, 2 changed');
   assert.equal(algorithmCounts([row(null, 'a')]), 'new flow · 1 step');
-  assert.deepEqual(splitKeyword('else if the tab is open: load it'), {
-    keyword: 'else if',
-    rest: ' the tab is open: load it',
+  assert.deepEqual(stepParts('else if the tab is open: skip it'), [
+    { text: 'else if', keyword: true },
+    { text: ' the tab is open: ' },
+    { text: 'skip', keyword: true },
+    { text: ' it' },
+  ]);
+  assert.deepEqual(
+    stepParts('on click: open it if `g` is on'),
+    [
+      { text: 'on', keyword: true },
+      { text: ' click: open it ' },
+      { text: 'if', keyword: true },
+      { text: ' ' },
+      { text: 'g', name: true },
+      { text: ' is on' },
+    ],
+    'an entry word only leads; a name loses its backticks',
+  );
+  assert.deepEqual(stepParts('iffy online'), [{ text: 'iffy online' }], 'words, not keywords');
+  assert.deepEqual(stepParts('`if x` runs'), [{ text: 'if x', name: true }, { text: ' runs' }], 'no keyword in a name');
+});
+
+test('pseudocode: an algorithm reads in blocks, one per entry point, its steps under it', () => {
+  const row = (depth: number, before: string | null, now: string | null) => ({
+    depth,
+    before,
+    now,
+    unit: 'a.ts#f',
+    line: 'N1',
   });
-  assert.deepEqual(splitKeyword('for each file'), { keyword: 'for each', rest: ' file' });
-  assert.deepEqual(splitKeyword('if: x'), { keyword: 'if', rest: ': x' });
-  assert.deepEqual(splitKeyword('iffy name'), { keyword: '', rest: 'iffy name' }, 'a word, not a keyword');
-  assert.deepEqual(splitKeyword('online'), { keyword: '', rest: 'online' });
+  const rows = [
+    row(0, 'check the input', 'check the input'),
+    row(0, 'on opening the page:', 'on opening the page:'),
+    row(1, 'close the unit', 'close the unit and the flow page'),
+    row(1, null, 'if there are more:'),
+    row(2, null, 'show a button'),
+    row(0, null, 'on pressing `g`:'),
+    row(1, null, 'show the overview'),
+  ];
+  const now = algorithmBlocks(rows, 'now');
+  assert.deepEqual(
+    now.map((block) => [
+      block.trigger?.index ?? null,
+      block.steps.map((step) => [step.index, step.depth]),
+      block.whole,
+    ]),
+    [
+      [null, [[0, 0]], null],
+      [
+        1,
+        [
+          [2, 0],
+          [3, 0],
+          [4, 1],
+        ],
+        null,
+      ],
+      [5, [[6, 0]], 'added'],
+    ],
+    "an entry point's steps start at depth 0; a block that is all new says so",
+  );
+  assert.deepEqual(
+    algorithmBlocks(rows, 'before').map((block) => block.steps.length),
+    [1, 1],
+    'Before has none of the new steps, and no block for the new entry point',
+  );
+  assert.equal(algorithmBlocks([row(0, null, 'on x:'), row(1, null, 'y')], 'now')[0].whole, null, 'a new flow: no tag');
 });

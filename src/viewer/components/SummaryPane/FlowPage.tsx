@@ -1,6 +1,5 @@
 import { useLens } from '../../store.ts';
 import { flowAlgorithm } from '../../model/summaryList.ts';
-import { algorithmCounts } from '../../model/pseudocode.ts';
 import { plural } from '../../shared.ts';
 import { AgentText } from '../AgentText.tsx';
 import { Algorithm } from './Algorithm.tsx';
@@ -30,16 +29,7 @@ export function FlowPage({ flow: title }: { flow: string }) {
           <AgentText text={flow.why} />
         </p>
       )}
-      <div className='flex flex-col gap-2'>
-        <div className='flex flex-wrap items-baseline gap-3'>
-          <span className='eyebrow text-accent'>Algorithm</span>
-          <span className='text-xs text-faint'>{algorithmCounts(algorithm.rows) + ' · a step opens its line'}</span>
-        </div>
-        {algorithm.stale && (
-          <div data-part='algo-stale' className='text-md text-mod'>
-            The code changed since this was written: some steps may no longer hold.
-          </div>
-        )}
+      <div data-part='algorithm-section'>
         <Algorithm algorithm={algorithm} />
       </div>
     </div>

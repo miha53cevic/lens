@@ -1077,7 +1077,7 @@ test('validate: pseudocode names a flow, and every row cites a line of a unit on
   const good = {
     flow: 'Paging',
     rows: [
-      row(0, 'list the orders', 'list the orders', 'N3'),
+      row(0, 'on listing the orders:', 'on listing the orders:', 'N3'),
       row(1, null, 'stop at 50', 'N5'),
       row(1, 'log the count', null, 'O4'),
       row(1, null, 'sort by date', 'N6'),
@@ -1142,6 +1142,26 @@ test('validate: pseudocode names a flow, and every row cites a line of a unit on
     again.stored.pseudocode?.map((algorithm) => algorithm.rows.length),
     [1],
   );
+  // indenting is control flow: a row deeper than a step that opens no block is advised on, and kept
+  const nested = validateResult(
+    BUNDLE,
+    {
+      units: {},
+      pseudocode: [
+        {
+          flow: 'Paging',
+          rows: [row(0, 'read the orders', 'read 50 orders', 'N3'), row(1, null, 'sort by date', 'N6')],
+        },
+      ],
+    },
+    '/nonexistent',
+    outcome.stored,
+  );
+  assert.equal(nested.acceptedPseudocode, 1);
+  assert.deepEqual(nested.pseudocodeAdvice, [
+    '"Paging" shows no change of `src/repo.ts#toOrder`: give each changed unit a new, changed or removed row',
+    '"Paging" rows[1] is indented under a step that opens no block: indent only under else if / for each / if / else / while / on / when / every / once',
+  ]);
   const regrouped = validateResult(
     BUNDLE,
     { units: {}, flows: [{ ...flows[0], title: 'Pages' }], pseudocode: [] },

@@ -1,73 +1,87 @@
 import clsx from 'clsx';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { PseudocodeRow } from '../../../cli-app/summary/store.ts';
 import type { PseudocodeView } from '../../../cli-app/summary/view.ts';
-import { oneSide, rowMark, splitKeyword, type RowMark } from '../../model/pseudocode.ts';
+import {
+  algorithmBlocks,
+  algorithmCounts,
+  oneSide,
+  type AlgorithmStep,
+  type StepPart,
+} from '../../model/pseudocode.ts';
 import { openCited } from '../../actions/summary.ts';
 import { baseName } from '../../shared.ts';
+import { Tag } from '../../../ui/Tag.tsx';
+import { BeforeNow, type Moment } from './Drawings/BeforeNow.tsx';
+import { DrawingDialog, ExpandButton } from './Drawings/DrawingDialog.tsx';
 
-// the mark, then Before and Now; a flow with one side has one column for it
-const TWO_SIDES = 'grid-cols-[16px_minmax(0,1fr)_minmax(0,1fr)]';
-const ONE_SIDE = 'grid-cols-[16px_minmax(0,1fr)]';
-const MARK_TEXT: Record<RowMark, string> = { added: '+', removed: '−', changed: '~', same: '' };
-const MARK_COLOR: Record<RowMark, string> = { added: 'text-add', removed: 'text-del', changed: 'text-mod', same: '' };
-// a side with no step: hatched, so the other side's step reads as added or removed
-const NO_STEP = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--hover-bg)_6px_7px)]';
-
-/** One side of a step: its leading keyword bold, indented by its depth. */
-function Step({ text, depth, className }: { text: string | null; depth: number; className?: string }) {
-  const { keyword, rest } = splitKeyword(text ?? '');
-  return (
+/** A step's text: control words in the accent, names as code. */
+function Parts({ parts }: { parts: StepPart[] }) {
+  return parts.map((part, at) => (
     <span
+      key={at}
       className={clsx(
-        'min-w-0 py-1 pr-2 pl-[calc(var(--space-2)+var(--depth)*var(--space-4))] leading-[1.5] [overflow-wrap:anywhere]',
-        text === null && NO_STEP,
-        className,
+        part.keyword && 'font-semibold text-accent',
+        part.name && 'rounded-xs bg-surface-2 px-1 font-code text-code',
       )}
-      style={{ '--depth': depth } as CSSProperties}
     >
-      {keyword && <b className='font-bold text-text'>{keyword}</b>}
-      {rest}
+      {part.text}
     </span>
-  );
+  ));
 }
 
-/** A step: a click opens its unit at the line it cites, which shows only under the pointer. */
-function Row({ row, side }: { row: PseudocodeRow; side: 'new' | 'removed' | null }) {
-  const mark = side ? 'same' : rowMark(row);
-  const quiet = mark === 'same' && !side;
+interface StepProps {
+  step: AlgorithmStep;
+  /** An entry point: its block's heading, with a tag when the whole block is new or removed */
+  heading?: { whole: 'added' | 'removed' | null };
+  /** Under an entry point's heading: indented past it */
+  under?: boolean;
+  onOpen?: () => void;
+}
+
+/**
+ * One step, with an indent guide per level it is nested in. A click opens its unit at the line it
+ * cites, which shows only under the pointer.
+ */
+function Step({ step, heading, under, onOpen }: StepProps) {
+  const { row } = step;
+  // where depth 0 starts: a heading's steps sit a step's indent past it
+  const start = under ? 'calc(var(--space-4) + var(--space-6))' : 'var(--space-4)';
   return (
     <button
       type='button'
-      data-part='algo-row'
-      data-mark={side === 'new' ? 'added' : side === 'removed' ? 'removed' : mark}
+      data-part={heading ? 'algo-trigger' : 'algo-row'}
+      data-mark={step.mark}
       className={clsx(
-        'group/step relative grid w-full cursor-pointer text-left hover:bg-hover-bg',
-        side ? ONE_SIDE : TWO_SIDES,
-        quiet ? 'text-muted' : 'text-text',
+        'group/step relative block w-full cursor-pointer pr-4 text-left text-text hover:bg-hover-bg',
+        heading ? 'py-1 font-semibold' : 'leading-[26px]',
       )}
-      onClick={() => openCited(row.unit, row.line)}
+      style={
+        {
+          paddingLeft: `calc(${start} + ${step.depth} * var(--space-5))`,
+          // a line under the first letter of each step this one is nested in
+          backgroundImage: 'repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--space-5))',
+          backgroundSize: `calc(${step.depth} * var(--space-5)) 100%`,
+          backgroundPosition: `${start} 0`,
+          backgroundRepeat: 'no-repeat',
+        } as CSSProperties
+      }
+      onClick={() => {
+        onOpen?.();
+        openCited(row.unit, row.line);
+      }}
     >
-      <span className={clsx('py-1 text-center font-bold', MARK_COLOR[mark])}>{MARK_TEXT[mark]}</span>
-      {side ? (
-        <Step text={side === 'new' ? row.now : row.before} depth={row.depth} />
-      ) : (
-        <>
-          <Step
-            text={row.before}
-            depth={row.depth}
-            className={clsx('border-r border-line', (mark === 'changed' || mark === 'removed') && 'bg-del-bg')}
-          />
-          <Step
-            text={row.now}
-            depth={row.depth}
-            className={clsx((mark === 'changed' || mark === 'added') && 'bg-add-bg')}
-          />
-        </>
+      <span className='[overflow-wrap:anywhere]'>
+        <Parts parts={step.parts} />
+      </span>
+      {heading?.whole && (
+        <Tag className='ml-2 align-middle' color={heading.whole === 'added' ? 'var(--add)' : 'var(--del)'}>
+          {heading.whole === 'added' ? 'new' : 'removed'}
+        </Tag>
       )}
       <span
         data-part='algo-cite'
-        className='cite absolute top-1 right-2 bg-raised opacity-0 shadow-1 [transition:opacity_var(--motion)] group-hover/step:opacity-100 group-focus-visible/step:opacity-100'
+        className='cite absolute top-1 right-2 bg-raised font-normal opacity-0 shadow-1 [transition:opacity_var(--motion)] group-hover/step:opacity-100 group-focus-visible/step:opacity-100'
       >
         {baseName(row.unit.split('#')[0]).replace(/\.[^.]+$/, '') + ' ' + row.line}
       </span>
@@ -75,29 +89,76 @@ function Row({ row, side }: { row: PseudocodeRow; side: 'new' | 'removed' | null
   );
 }
 
-/** A flow as an algorithm: Before and Now side by side, a step per row; one column for a new or removed flow. */
-export function Algorithm({ algorithm }: { algorithm: PseudocodeView }) {
-  const side = oneSide(algorithm.rows);
+/** The steps at a moment, a block per entry point; a step opens its line, after `onOpen` (the dialog closing first). */
+function Steps({ rows, moment, onOpen }: { rows: PseudocodeRow[]; moment: Moment; onOpen?: () => void }) {
   return (
-    <div
-      data-part='algorithm'
-      data-side={side ?? undefined}
-      className='overflow-hidden rounded-md border border-line bg-surface font-code text-code'
-    >
-      <div className={clsx('grid border-b border-line font-sans', side ? ONE_SIDE : TWO_SIDES)}>
-        <span />
-        {side ? (
-          <span className='eyebrow px-2 py-1'>{side === 'new' ? 'Now' : 'Before'}</span>
-        ) : (
-          <>
-            <span className='eyebrow px-2 py-1'>Before</span>
-            <span className='eyebrow px-2 py-1'>Now</span>
-          </>
-        )}
-      </div>
-      {algorithm.rows.map((row, rowIndex) => (
-        <Row key={rowIndex} row={row} side={side} />
+    <div data-part='algo-steps' data-moment={moment} className='pt-2 pb-3 text-base'>
+      {algorithmBlocks(rows, moment).map((block) => (
+        <div
+          key={(block.trigger ?? block.steps[0]).index}
+          data-part='algo-block'
+          className='border-line py-1 [&+&]:mt-1 [&+&]:border-t [&+&]:pt-2'
+        >
+          {block.trigger && <Step step={block.trigger} heading={{ whole: block.whole }} onOpen={onOpen} />}
+          {block.steps.map((step) => (
+            <Step key={step.index} step={step} under={!!block.trigger} onOpen={onOpen} />
+          ))}
+        </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * A flow as an algorithm, a step per row, Now or Before as picked (a new or removed flow has its one
+ * side). Its head is a drawing card's: Before / Now and Expand on the right; expanded, it fills a dialog.
+ */
+export function Algorithm({ algorithm }: { algorithm: PseudocodeView }) {
+  const side = oneSide(algorithm.rows);
+  const [picked, setPicked] = useState<Moment>('now');
+  const [expanded, setExpanded] = useState(false);
+  const moment: Moment = side === 'new' ? 'now' : side === 'removed' ? 'before' : picked;
+  const controls = side ? (
+    <span className='eyebrow'>{side === 'new' ? 'Now' : 'Before'}</span>
+  ) : (
+    <BeforeNow value={picked} onChange={setPicked} />
+  );
+  const footer = <span className='ml-auto text-xs text-faint'>Click a step to open its line</span>;
+  return (
+    <section
+      data-part='algorithm'
+      data-side={side ?? undefined}
+      data-moment={moment}
+      className='flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-1'
+    >
+      <header className='flex min-h-control-lg items-center gap-2 border-b border-line px-4 py-2 text-sm text-muted'>
+        <span className='font-semibold whitespace-nowrap text-text'>Algorithm</span>
+        <span className='overflow-hidden text-xs text-ellipsis whitespace-nowrap text-faint'>
+          {algorithmCounts(algorithm.rows)}
+        </span>
+        {algorithm.stale && (
+          <span data-part='algo-stale' className='whitespace-nowrap text-mod'>
+            code changed since
+          </span>
+        )}
+        <span className='flex-1' />
+        {controls}
+        <ExpandButton onExpand={() => setExpanded(true)} />
+      </header>
+      <Steps rows={algorithm.rows} moment={moment} />
+      {expanded && (
+        <DrawingDialog
+          title='Algorithm'
+          stale={algorithm.stale}
+          controls={controls}
+          footer={footer}
+          onClose={() => setExpanded(false)}
+        >
+          <div className='min-h-0 flex-1 overflow-auto rounded-lg border border-line bg-surface'>
+            <Steps rows={algorithm.rows} moment={moment} onOpen={() => setExpanded(false)} />
+          </div>
+        </DrawingDialog>
+      )}
+    </section>
   );
 }
