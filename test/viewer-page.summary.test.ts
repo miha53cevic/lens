@@ -541,56 +541,6 @@ test("the agent's title heads the overview; its backticks read as code, and stay
   }
 });
 
-function withChecks(): ViewerPayload {
-  const summary = payload.summary!;
-  const unit = findOrdersId();
-  return {
-    ...payload,
-    selfChecks: true,
-    summary: {
-      ...summary,
-      checks: [
-        {
-          flow: 'Orders',
-          question: 'What does a bigger limit get?',
-          answer: 'The first 50.',
-          unit,
-          line: 'N10',
-          stale: false,
-        },
-      ],
-      flows: [{ title: 'Orders', path: 'a', units: { [unit]: 'a' }, priority: 1, why: 'x' }, ...summary.flows],
-    },
-  };
-}
-
-test('Check yourself: on the overview while on, the answer behind a click; off, none', async () => {
-  await open({}, '', '', withChecks());
-  try {
-    await key('v');
-    await settle();
-    assert.match($('[data-part="self-check"]').textContent!, /What does a bigger limit get\?/);
-    assert.equal($$('[data-part="self-check-answer"]').length, 0, 'the answer is hidden');
-    await click($('[data-part="self-check"] [data-part="disclosure"]'));
-    assert.match($('[data-part="self-check-answer"]').textContent!, /The first 50\./);
-    assert.doesNotMatch(
-      $('[data-part="self-check-answer"] [data-part="tag"]').textContent!,
-      /\b[NO]\d+\b/,
-      'no line label',
-    );
-  } finally {
-    await close();
-  }
-  await open({}, '', '', { ...withChecks(), selfChecks: false });
-  try {
-    await key('v');
-    await settle();
-    assert.equal($$('[data-part="self-checks"]').length, 0);
-  } finally {
-    await close();
-  }
-});
-
 function withPseudocode(on = true): ViewerPayload {
   const summary = payload.summary!;
   const unit = findOrdersId();

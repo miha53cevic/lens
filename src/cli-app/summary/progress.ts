@@ -105,7 +105,7 @@ function progressOf(
   if (stored && wholeDiffLeft(bundle, stored)) {
     const hash = unitSetHash(bundle.units);
     const story = stored.overview?.hash === hash && (stored.flows.length > 0 || !needsFlows(bundle.units));
-    // past the story and the drawings, what's left (the self-checks) is still the story's pass
+    // past the story and the drawings, what's left (the pseudocode) is still the story's pass
     return { done, total, stage: story && drawings && stored.drawn !== hash ? 'drawings' : 'story', drawings };
   }
   return askedAgain(submitPath, bundle) ? { done, total, stage: 'fixes', drawings } : null;

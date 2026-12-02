@@ -15,7 +15,7 @@ import {
   type Bundle,
 } from './store.ts';
 import { relPath } from '../paths.ts';
-import { buildPreviewsOn, pseudocodeOn, selfChecksOn } from './settings.ts';
+import { buildPreviewsOn, pseudocodeOn } from './settings.ts';
 import { writeAssets } from './previews.ts';
 import { recordSubmit } from './progress.ts';
 
@@ -62,7 +62,6 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
       units,
       sources: new Map([...diff.sources].map(([abs, src]) => [relPath(diff.root, abs), src])),
       drawings: buildPreviewsOn(config),
-      checks: selfChecksOn(config),
       pseudocode: pseudocodeOn(config),
     });
     console.log(result.instructions);
@@ -104,9 +103,6 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
           : '') +
         (outcome.acceptedSequences
           ? `, ${outcome.acceptedSequences} sequence${outcome.acceptedSequences === 1 ? '' : 's'}`
-          : '') +
-        (outcome.acceptedChecks
-          ? `, ${outcome.acceptedChecks} self-check${outcome.acceptedChecks === 1 ? '' : 's'}`
           : '') +
         (outcome.acceptedPseudocode
           ? `, ${outcome.acceptedPseudocode} flow${outcome.acceptedPseudocode === 1 ? '' : 's'} as pseudocode`
@@ -165,7 +161,6 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
       outcome.acceptedOverview ||
       outcome.acceptedPreviews > 0 ||
       outcome.acceptedSequences > 0 ||
-      outcome.acceptedChecks > 0 ||
       outcome.acceptedPseudocode > 0;
     if (!acceptedAny && (submitted > 0 || outcome.dropped.length > 0)) process.exitCode = 1;
     return;

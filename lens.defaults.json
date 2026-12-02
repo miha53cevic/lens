@@ -38,7 +38,6 @@
   "testFilePatterns": ["*.spec.*", "*.test.*", "__tests__/**"],
 
   "buildPreviews": true,
-  "selfChecks": false,
   "pseudocode": false,
   "typescriptLsp": false,
   "timings": true,

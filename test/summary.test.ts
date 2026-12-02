@@ -1041,26 +1041,6 @@ test('validate: a whole-diff pass replaces the stored flows; other passes merge 
   assert.equal(noFlows.stored.flows.length, 2, 'a submit without flows leaves them alone');
 });
 
-test('validate: self-checks name a flow and a line of a unit, at most three a flow', () => {
-  const flow = { title: 'Paging', path: 'a', units: { [BUNDLE.units[0].id]: 'a', [BUNDLE.units[1].id]: 'b' } };
-  const previous = { version: 1 as const, updatedAt: '', units: {}, flows: [flow] };
-  const unit = BUNDLE.units[0].id;
-  const good = { flow: 'Paging', question: 'What now?', answer: 'The first 50.', unit, line: 'N5' };
-  const outcome = validateResult(
-    { ...BUNDLE, checks: true, wholeDiff: true },
-    {
-      units: {},
-      checks: [good, good, good, good, { ...good, flow: 'Other' }, { ...good, line: 'N999' }],
-    },
-    '/nonexistent',
-    previous,
-  );
-  assert.equal(outcome.acceptedChecks, 3);
-  assert.equal(outcome.stored.checked, unitSetHash(BUNDLE.units));
-  assert.ok(outcome.dropped.some((reason) => /has its 3 already/.test(reason)));
-  assert.ok(outcome.dropped.some((reason) => /isn't one of the flows/.test(reason)));
-});
-
 test('validate: pseudocode names a flow, and every row cites a line of a unit on the side it fills', () => {
   const [findOrders, toOrder] = [BUNDLE.units[0].id, BUNDLE.units[1].id];
   const flows = [
@@ -2131,6 +2111,10 @@ test('prepare asks for previews of a UI diff and sequences while Build previews 
     writeStored(diff.root, 'diff-staged@main', undrawn);
     const drawOnly = prepareBundle({ ...prep, drawings: true });
     assert.match(drawOnly.instructions, /final pass: the drawings of the whole diff/);
+    const bothLeft = prepareBundle({ ...prep, drawings: true, pseudocode: true });
+    assert.match(bothLeft.instructions, /final pass: the drawings and the pseudocode of the whole diff/);
+    const pseudocodeOnly = prepareBundle({ ...prep, pseudocode: true });
+    assert.match(pseudocodeOnly.instructions, /final pass: the pseudocode of the whole diff/);
     assert.match(drawOnly.instructions, /`\{"units": \{\}, "previews": \[ … \], "sequences": \[ … \]\}`/);
     assert.doesNotMatch(drawOnly.instructions, /^## Flows$/m, 'the flows and overview are written');
 
@@ -2235,12 +2219,12 @@ test("a summary run's progress: units in, then the final pass, then nothing; a s
     assert.equal(read(), null, 'the final pass is in: done');
 
     // what's left names what the agent is on: drawings once the story is in, and not once they are
-    const left = { ...bundle, drawings: true, checks: true };
+    const left = { ...bundle, drawings: true, pseudocode: true };
     writeFileSync(join(root, '.lens', 'summary', key, 'bundle.json'), JSON.stringify(left));
     assert.equal(where()?.stage, 'drawings');
     const drawn = unitSetHash(bundle.units);
     writeStored(root, key, { version: 1, updatedAt: '1b', units, flows: [flow], overview, drawn });
-    assert.equal(where()?.stage, 'story', 'only the self-checks left: still the story pass');
+    assert.equal(where()?.stage, 'story', 'only the pseudocode left: still the story pass');
     const pseudocodeLeft = { ...bundle, pseudocode: true };
     writeFileSync(join(root, '.lens', 'summary', key, 'bundle.json'), JSON.stringify(pseudocodeLeft));
     writeStored(root, key, { version: 1, updatedAt: '1c', units, flows: [flow], overview });

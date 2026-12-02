@@ -16,7 +16,6 @@ import { writeAtomic } from './store.ts';
 
 export interface LocalSettings {
   buildPreviews?: boolean;
-  selfChecks?: boolean;
   pseudocode?: boolean;
   typescriptLsp?: boolean;
   timings?: boolean;
@@ -122,7 +121,6 @@ export function readSettings(): LocalSettings {
     const raw = JSON.parse(readFileSync(path, 'utf8'));
     return {
       ...(typeof raw?.buildPreviews === 'boolean' ? { buildPreviews: raw.buildPreviews } : {}),
-      ...(typeof raw?.selfChecks === 'boolean' ? { selfChecks: raw.selfChecks } : {}),
       ...(typeof raw?.pseudocode === 'boolean' ? { pseudocode: raw.pseudocode } : {}),
       ...(typeof raw?.typescriptLsp === 'boolean' ? { typescriptLsp: raw.typescriptLsp } : {}),
       ...(typeof raw?.timings === 'boolean' ? { timings: raw.timings } : {}),
@@ -153,11 +151,6 @@ export function writeSettings(patch: LocalSettings): LocalSettings {
 /** Whether summary mode asks for previews and sequences: the reader's switch, else the config's. */
 export function buildPreviewsOn(config: LensConfig): boolean {
   return readSettings().buildPreviews ?? config.buildPreviews;
-}
-
-/** Whether summary mode asks for questions the reader can check themselves with: off unless they turn it on. */
-export function selfChecksOn(config: LensConfig): boolean {
-  return readSettings().selfChecks ?? config.selfChecks;
 }
 
 /** Whether summary mode asks for each flow as pseudocode (and the viewer shows flow pages): off unless they turn it on. */

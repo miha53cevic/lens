@@ -16,7 +16,6 @@ import {
   type Concern,
   type Flow,
   type PseudocodeRow,
-  type SelfCheck,
   type SequenceStep,
   type StoredSummary,
 } from './store.ts';
@@ -95,8 +94,6 @@ export interface SummaryView {
   overview: { what: string; title: string | null; stale: boolean } | null;
   previews: PreviewView[];
   sequences: SequenceView[];
-  /** Questions to check your understanding with, in the flows' order */
-  checks: SelfCheckView[];
   /** Flows as algorithms, before and now, in the flows' order: what each flow's page shows */
   pseudocode: PseudocodeView[];
 }
@@ -107,11 +104,6 @@ export interface PseudocodeView {
   /** Some unit it cites changed since it was written: steps may no longer hold */
   stale: boolean;
 }
-
-export type SelfCheckView = Omit<SelfCheck, 'hash'> & {
-  /** The unit changed since: the answer may no longer hold */
-  stale: boolean;
-};
 
 export function buildSummaryView(opts: {
   root: string;
@@ -174,7 +166,6 @@ export function buildSummaryView(opts: {
         }
       : null,
     ...drawings(stored, opts.units),
-    checks: checkViews(stored, opts.units, flows),
     pseudocode: pseudocodeViews(stored, opts.units, flows),
   };
 }
@@ -196,16 +187,6 @@ function pseudocodeViews(stored: StoredSummary | null, units: Unit[], flows: Flo
       return [{ flow: algorithm.flow, rows: algorithm.rows, stale: current < cited.length }];
     })
     .toSorted((one, other) => order.get(one.flow)! - order.get(other.flow)!);
-}
-
-/** The stored self-checks whose unit and flow are still there. */
-function checkViews(stored: StoredSummary | null, units: Unit[], flows: Flow[]): SelfCheckView[] {
-  const hashes = new Map(units.map((unit) => [unit.id, placedHash(unit)]));
-  const order = new Map(flows.map((flow, flowIndex) => [flow.title, flowIndex]));
-  return (stored?.checks ?? [])
-    .filter((check) => hashes.has(check.unit) && order.has(check.flow))
-    .toSorted((one, other) => order.get(one.flow)! - order.get(other.flow)!)
-    .map(({ hash, ...check }) => ({ ...check, stale: hashes.get(check.unit) !== hash }));
 }
 
 /** The URL a preview's file is served at (server.ts) */

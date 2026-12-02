@@ -94,8 +94,6 @@ export interface ViewerInput {
   configProblems: ConfigProblem[];
   /** Build previews, as summary mode follows it: the reader's switch (~/.lens/settings.json), else the config's */
   buildPreviews: boolean;
-  /** Check yourself, the same way */
-  selfChecks: boolean;
   /** Flows as pseudocode and their pages, the same way: an experiment */
   pseudocode: boolean;
   /** TypeScript's hover and go to definition (lsp/), the same way: a feature still behind its switch */
@@ -725,18 +723,17 @@ export async function serveViewer(
 }
 
 function parseSettings(raw: unknown): SettingsRequest | { error: string } {
-  const { buildPreviews, selfChecks, pseudocode, typescriptLsp, timings, agent, prCli } = (
+  const { buildPreviews, pseudocode, typescriptLsp, timings, agent, prCli } = (
     raw && typeof raw === 'object' ? raw : {}
   ) as Record<string, unknown>;
   const given = {
     ...(buildPreviews !== undefined && { buildPreviews }),
-    ...(selfChecks !== undefined && { selfChecks }),
     ...(pseudocode !== undefined && { pseudocode }),
     ...(typescriptLsp !== undefined && { typescriptLsp }),
     ...(timings !== undefined && { timings }),
   };
   if (Object.keys(given).length === 0 && agent === undefined && prCli === undefined)
-    return { error: 'name buildPreviews, selfChecks, pseudocode, typescriptLsp, timings, agent or prCli' };
+    return { error: 'name buildPreviews, pseudocode, typescriptLsp, timings, agent or prCli' };
   if (Object.values(given).some((on) => typeof on !== 'boolean')) return { error: 'a switch must be true or false' };
   if (agent !== undefined && agent !== null && !isAgentId(agent))
     return { error: "agent must be null or a runner's id" };

@@ -1,4 +1,4 @@
-// The reader's switches (Types and definitions, Build previews, Check yourself, the agent), and what the preview frames tell the page.
+// The reader's switches (Types and definitions, Build previews, the agent), and what the preview frames tell the page.
 
 import { commit, update } from '../store.ts';
 import { hideLspHover } from './lsp.ts';
@@ -75,21 +75,6 @@ export function setPseudocode(on: boolean): Promise<boolean> {
     update((state) => ({ data: { ...state.data, pseudocode: on } }));
     noteDone(on ? 'Algorithms on' : 'Algorithms off', on ? 'your agent writes them on its next summary' : undefined);
   });
-}
-
-/** The switch: summary mode asks the agent for questions to check your understanding with. */
-export function setSelfChecks(on: boolean): Promise<boolean> {
-  return tracked(
-    { id: 'self-checks', label: 'Saving Check yourself…', failed: "Couldn't save Check yourself" },
-    async () => {
-      await api('POST /api/settings', { body: { selfChecks: on } });
-      update((state) => ({ data: { ...state.data, selfChecks: on } }));
-      noteDone(
-        on ? 'Check yourself on' : 'Check yourself off',
-        on ? 'your agent writes them on its next summary' : undefined,
-      );
-    },
-  );
 }
 
 /**

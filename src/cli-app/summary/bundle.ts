@@ -42,9 +42,6 @@ export const LIMITS = {
   lanes: 6,
   stepLabel: 40,
   steps: 16,
-  checksPerFlow: 3,
-  checkQuestion: 160,
-  checkAnswer: 300,
   /** a safety bound only: the coverage check (validate.ts) is what keeps a flow's changes in */
   pseudoRows: 60,
   pseudoLine: 80,
@@ -70,8 +67,6 @@ export interface PrepareInput {
   sources: Map<string, string>;
   /** Build previews is on: the whole-diff pass asks for previews of changed screens and sequences */
   drawings?: boolean;
-  /** Self-checks are on: the whole-diff pass asks for them */
-  checks?: boolean;
   /** Pseudocode is on: the whole-diff pass asks for flows as pseudocode */
   pseudocode?: boolean;
 }
@@ -142,7 +137,6 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
     createdAt: new Date().toISOString(),
     units: bundleUnits,
     ...(input.drawings ? { drawings: true } : {}),
-    ...(input.checks ? { checks: true } : {}),
     ...(input.pseudocode ? { pseudocode: true } : {}),
   };
 
@@ -177,9 +171,8 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
     summaries?.overview?.hash === unitSetHash(bundleUnits) && (summaries.flows.length > 0 || !needsFlows(bundleUnits));
   // with Build previews on, the whole-diff pass also draws: done once a pass that asked was submitted for this diff
   const drawingsDone = !input.drawings || summaries?.drawn === unitSetHash(bundleUnits);
-  const checksDone = !input.checks || summaries?.checked === unitSetHash(bundleUnits);
   const pseudocodeDone = !input.pseudocode || summaries?.pseudocoded === unitSetHash(bundleUnits);
-  const wholeDone = storyDone && drawingsDone && checksDone && pseudocodeDone;
+  const wholeDone = storyDone && drawingsDone && pseudocodeDone;
   const finalPass = todo.length === 0 && summaries !== null && !wholeDone;
   if (finalPass && summaries) {
     const name = join(dir, 'tasks.md');
@@ -204,7 +197,7 @@ export function prepareBundle(input: PrepareInput): PrepareResult {
   writeFileSync(join(dir, 'schema.json'), JSON.stringify(RESULT_SCHEMA, null, 2) + '\n');
   const doneCount = bundleUnits.filter((u) => u.done).length;
   const instructions = finalPass
-    ? renderFinalPassInstructions(input, dir, taskFiles[0], storyDone, drawingsDone, checksDone, pseudocodeDone)
+    ? renderFinalPassInstructions(input, dir, taskFiles[0], storyDone, drawingsDone, pseudocodeDone)
     : renderInstructions(input, dir, taskFiles, todo.length, prior, housekeeping, wholeDone);
   writeFileSync(join(dir, 'instructions.md'), instructions);
   return { dir, taskFiles, todo: todo.length, done: doneCount, instructions };
@@ -433,7 +426,7 @@ ${FLOWS_RULE}
 
 ## Overview
 ${OVERVIEW_RULE}
-${drawingRules(input, dir)}${checkRules(input)}${pseudocodeRules(input)}`
+${drawingRules(input, dir)}${pseudocodeRules(input)}`
 }`;
 }
 
@@ -471,18 +464,16 @@ function renderFinalPassInstructions(
   tasks: string,
   storyDone: boolean,
   drawingsDone: boolean,
-  checksDone: boolean,
   pseudocodeDone: boolean,
 ): string {
   const rel = (p: string) => relPath(input.cwd, p);
   const asked = [
     ...(storyDone ? [] : ['"flows": [ … ]', '"overview": {"title": "…", "what": "…"}']),
     ...(drawingsDone ? [] : drawingFields(input)),
-    ...(checksDone ? [] : ['"checks": [ … ]']),
     ...(pseudocodeDone ? [] : ['"pseudocode": [ … ]']),
   ];
   const what = storyDone
-    ? `${checksDone && pseudocodeDone ? 'the drawings' : 'the rest of the work'} of the whole diff (its flows and overview are written)`
+    ? `${[...(drawingsDone ? [] : ['the drawings']), ...(pseudocodeDone ? [] : ['the pseudocode'])].join(' and ')} of the whole diff (its flows and overview are written)`
     : 'the flows and\nthe overview of the whole diff';
   return `# lens summary — instructions for the agent
 
@@ -504,18 +495,7 @@ ${FLOWS_RULE}
 ## Overview
 ${OVERVIEW_RULE}
 `
-}${drawingsDone ? '' : drawingRules(input, dir)}${checksDone ? '' : checkRules(input)}${pseudocodeDone ? '' : pseudocodeRules(input)}`;
-}
-
-/** Questions the reader can check their understanding with, while they've turned them on. */
-function checkRules(input: PrepareInput): string {
-  if (!input.checks) return '';
-  return `
-## Check yourself
-\`checks\`: up to ${LIMITS.checksPerFlow} per flow, for flows a reviewer must understand (not "${HOUSEKEEPING}"): {flow (its title), question
-(≤${LIMITS.checkQuestion}), answer (≤${LIMITS.checkAnswer}), unit, line}. Ask what someone who read the change can answer and someone who
-skimmed it can't: what happens in a concrete situation, what would break if a line went. Not trivia about names. \`line\` is a line of \`unit\` (N… or O…) where the answer shows.
-`;
+}${drawingsDone ? '' : drawingRules(input, dir)}${pseudocodeDone ? '' : pseudocodeRules(input)}`;
 }
 
 /** Each flow as an algorithm, before and now, while the reader has turned pseudocode on. */
@@ -740,21 +720,6 @@ export const RESULT_SCHEMA = {
               },
             },
           },
-        },
-      },
-    },
-    checks: {
-      type: 'array',
-      description: 'only while the instructions ask for them',
-      items: {
-        type: 'object',
-        required: ['flow', 'question', 'answer', 'unit', 'line'],
-        properties: {
-          flow: { type: 'string' },
-          question: { type: 'string', maxLength: LIMITS.checkQuestion },
-          answer: { type: 'string', maxLength: LIMITS.checkAnswer },
-          unit: { type: 'string' },
-          line: { type: 'string', pattern: '^[NO][0-9]+$' },
         },
       },
     },

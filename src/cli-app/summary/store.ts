@@ -117,18 +117,6 @@ export interface Overview {
   hash: string;
 }
 
-/** A question the reader can check their understanding with: the answer is behind a click, with where it shows */
-export interface SelfCheck {
-  /** The flow it's about, by title */
-  flow: string;
-  question: string;
-  answer: string;
-  /** The unit and line the answer shows at; `hash` is the unit's placed hash when written */
-  unit: string;
-  line: string;
-  hash: string;
-}
-
 /**
  * One step of a flow's algorithm: the same step before and now, side by side. `before` null is a new
  * step, `now` null a removed one; the viewer reads the change from that, the agent never marks it.
@@ -167,9 +155,6 @@ export interface StoredSummary {
   drawingsPass?: string;
   /** unitSetHash of the diff a whole-diff pass that asked for drawings was submitted for */
   drawn?: string;
-  checks?: SelfCheck[];
-  /** unitSetHash of the diff a whole-diff pass that asked for self-checks was submitted for */
-  checked?: string;
   pseudocode?: StoredPseudocode[];
   /** unitSetHash of the diff a whole-diff pass that asked for pseudocode was submitted for */
   pseudocoded?: string;
@@ -217,8 +202,6 @@ export interface Bundle {
   wholeDiff?: boolean;
   /** This pass asks for previews and sequences (Build previews is on) */
   drawings?: boolean;
-  /** This pass asks for self-checks (the reader turned them on) */
-  checks?: boolean;
   /** This pass asks for flows as pseudocode (the reader turned it on) */
   pseudocode?: boolean;
 }
@@ -228,14 +211,13 @@ export function needsFlows(units: { formattingOnly?: boolean; importsOnly?: bool
   return units.filter((unit) => !isHousekeeping(unit)).length >= 2;
 }
 
-/** Every unit of the bundle is in, but its whole-diff work isn't: the overview, the flows, or the drawings it asked for. */
+/** Every unit of the bundle is in, but its whole-diff work isn't: the overview, the flows, or the drawings or pseudocode it asked for. */
 export function wholeDiffLeft(bundle: Bundle, stored: StoredSummary): boolean {
   const hash = unitSetHash(bundle.units);
   const flowsMissing = stored.flows.length === 0 && needsFlows(bundle.units);
   const undrawn = !!bundle.drawings && stored.drawn !== hash;
-  const unchecked = !!bundle.checks && stored.checked !== hash;
   const unwritten = !!bundle.pseudocode && stored.pseudocoded !== hash;
-  return stored.overview?.hash !== hash || flowsMissing || undrawn || unchecked || unwritten;
+  return stored.overview?.hash !== hash || flowsMissing || undrawn || unwritten;
 }
 
 export function lensDir(root: string): string {

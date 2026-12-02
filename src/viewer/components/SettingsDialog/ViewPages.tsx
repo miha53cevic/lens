@@ -17,14 +17,7 @@ import {
   stepCodeSize,
   stepUiZoom,
 } from '../../actions/prefs.ts';
-import {
-  setAgent,
-  setBuildPreviews,
-  setPrCli,
-  setPseudocode,
-  setSelfChecks,
-  setTypescriptLsp,
-} from '../../actions/previews.ts';
+import { setAgent, setBuildPreviews, setPrCli, setPseudocode, setTypescriptLsp } from '../../actions/previews.ts';
 import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
@@ -70,7 +63,6 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     uiZoom: state.uiZoom,
     hasSummary: state.data.summary !== null,
     buildPreviews: state.data.buildPreviews,
-    selfChecks: state.data.selfChecks,
     pseudocode: state.data.pseudocode,
     typescriptLsp: state.data.typescriptLsp,
     timings: state.data.timings,
@@ -295,22 +287,13 @@ export function ViewPages({ page }: { page: SettingsPage }) {
           <>
             {group(
               'What the agent writes',
-              <>
-                <SettingRow
-                  label='Build previews'
-                  htmlFor='build-previews'
-                  hint="the agent also draws a UI diff's screens"
-                >
-                  <Switch id='build-previews' checked={view.buildPreviews} onChange={setBuildPreviews} />
-                </SettingRow>
-                <SettingRow
-                  label='Check yourself'
-                  htmlFor='self-checks'
-                  hint='a few questions per flow, answer behind a click'
-                >
-                  <Switch id='self-checks' checked={view.selfChecks} onChange={setSelfChecks} />
-                </SettingRow>
-              </>,
+              <SettingRow
+                label='Build previews'
+                htmlFor='build-previews'
+                hint="the agent also draws a UI diff's screens"
+              >
+                <Switch id='build-previews' checked={view.buildPreviews} onChange={setBuildPreviews} />
+              </SettingRow>,
             )}
             {group(
               'Units',

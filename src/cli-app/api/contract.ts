@@ -152,7 +152,6 @@ export interface AgentSummaryRun {
 
 export interface SettingsRequest {
   buildPreviews?: boolean;
-  selfChecks?: boolean;
   pseudocode?: boolean;
   typescriptLsp?: boolean;
   timings?: boolean;

@@ -18,7 +18,6 @@ import {
   type ConcernKind,
   type Flow,
   type PseudocodeRow,
-  type SelfCheck,
   type SequenceStep,
   type StepChange,
   type StoredPreview,
@@ -41,7 +40,6 @@ export interface SubmitOutcome {
   acceptedSequences: number;
   /** Previews that look like parts of one screen, as advice the agent can act on (never enforced) */
   previewAdvice: string[];
-  acceptedChecks: number;
   acceptedPseudocode: number;
   /** What the accepted pseudocode leaves out or splits, as advice the agent can act on (never enforced) */
   pseudocodeAdvice: string[];
@@ -80,7 +78,6 @@ export function hasUnits(result: unknown): result is {
   overview?: unknown;
   previews?: unknown;
   sequences?: unknown;
-  checks?: unknown;
   pseudocode?: unknown;
 } {
   if (typeof result !== 'object' || result === null) return false;
@@ -110,7 +107,6 @@ export function validateResult(
       acceptedOverview: false,
       acceptedPreviews: 0,
       acceptedSequences: 0,
-      acceptedChecks: 0,
       acceptedPseudocode: 0,
       pseudocodeAdvice: [],
       previewAdvice: [],
@@ -195,8 +191,6 @@ export function validateResult(
   // a pass that asked for drawings, answered: none is an answer too, so the final pass isn't asked again
   if (bundle.wholeDiff && bundle.drawings) stored.drawn = unitSetHash(bundle.units);
   if (sequences.length > 0) stored.sequences = byTitle(stored.sequences ?? [], sequences);
-  const acceptedChecks = keepChecks(listOf(raw.checks, 'checks', dropped), stored, byId, dropped);
-  if (bundle.wholeDiff && bundle.checks) stored.checked = unitSetHash(bundle.units);
   const pseudocodeAdvice: string[] = [];
   const acceptedPseudocode = keepPseudocode(
     listOf(raw.pseudocode, 'pseudocode', dropped),
@@ -215,7 +209,6 @@ export function validateResult(
     acceptedOverview,
     acceptedPreviews: new Set(previews.map((p) => p.title)).size,
     acceptedSequences: new Set(sequences.map((q) => q.title)).size,
-    acceptedChecks,
     acceptedPseudocode,
     pseudocodeAdvice,
     previewAdvice: previewAdvice(stored),
@@ -223,36 +216,6 @@ export function validateResult(
     dropped,
     coverage: coverageOf(bundle, stored),
   };
-}
-
-/** The self-checks of this submit, in place of the stored ones. Returns how many were kept. */
-function keepChecks(raw: unknown[], stored: StoredSummary, byId: Map<string, BundleUnit>, dropped: string[]): number {
-  const titles = new Set(stored.flows.map((flow) => flow.title));
-  const perFlow = new Map<string, number>();
-  const checks: SelfCheck[] = [];
-  raw.forEach((entry, i) => {
-    const where = `checks[${i}]`;
-    const check = (entry ?? {}) as Record<string, unknown>;
-    const flow = typeof check.flow === 'string' ? check.flow.trim() : '';
-    if (!titles.has(flow))
-      return void dropped.push(`${where}: flow ${JSON.stringify(check.flow)} isn't one of the flows`);
-    if ((perFlow.get(flow) ?? 0) >= LIMITS.checksPerFlow) {
-      return void dropped.push(`${where}: "${flow}" has its ${LIMITS.checksPerFlow} already`);
-    }
-    const question = text(check.question, LIMITS.checkQuestion);
-    if (!question) return void dropped.push(`${where}: question ${describe(check.question, LIMITS.checkQuestion)}`);
-    const answer = text(check.answer, LIMITS.checkAnswer);
-    if (!answer) return void dropped.push(`${where}: answer ${describe(check.answer, LIMITS.checkAnswer)}`);
-    const unit = typeof check.unit === 'string' ? byId.get(check.unit) : undefined;
-    if (!unit) return void dropped.push(`${where}: unknown unit ${JSON.stringify(check.unit)}`);
-    const line = typeof check.line === 'string' ? check.line.trim().toUpperCase() : '';
-    if (!isShownLine(unit, line))
-      return void dropped.push(`${where}: line "${check.line}" is not a line of ${unit.id}`);
-    perFlow.set(flow, (perFlow.get(flow) ?? 0) + 1);
-    checks.push({ flow, question, answer, unit: unit.id, line, hash: placedHash(unit) });
-  });
-  if (checks.length > 0) stored.checks = checks;
-  return checks.length;
 }
 
 /**
