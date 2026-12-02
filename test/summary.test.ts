@@ -2113,6 +2113,13 @@ test('prepare asks for previews of a UI diff and sequences while Build previews 
     assert.match(drawOnly.instructions, /final pass: the drawings of the whole diff/);
     const bothLeft = prepareBundle({ ...prep, drawings: true, pseudocode: true });
     assert.match(bothLeft.instructions, /final pass: the drawings and the pseudocode of the whole diff/);
+    assert.doesNotMatch(bothLeft.instructions, /reader's instructions/, 'none set: no section');
+    const told = prepareBundle({ ...prep, pseudocode: true, instructions: 'Write plainly.' });
+    assert.match(
+      told.instructions,
+      /## The reader's instructions\n[^]*\nWrite plainly\.\n$/,
+      'the final pass has them',
+    );
     const pseudocodeOnly = prepareBundle({ ...prep, pseudocode: true });
     assert.match(pseudocodeOnly.instructions, /final pass: the pseudocode of the whole diff/);
     assert.match(drawOnly.instructions, /`\{"units": \{\}, "previews": \[ … \], "sequences": \[ … \]\}`/);

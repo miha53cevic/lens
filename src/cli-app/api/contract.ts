@@ -4,7 +4,7 @@
 // other's typecheck instead of the page. `lens ask`'s own endpoints and the preview frames aren't
 // the page's calls, so they aren't here.
 
-import type { AgentId, AgentRunInfo } from '../agents/types.ts';
+import type { AgentOptions, AgentId, AgentRunInfo } from '../agents/types.ts';
 import type { PrCliId } from '../prcli/types.ts';
 import type { EditorId } from '../editorIds.ts';
 export type { AgentRunInfo };
@@ -156,6 +156,10 @@ export interface SettingsRequest {
   typescriptLsp?: boolean;
   timings?: boolean;
   agent?: AgentId | null;
+  /** The picks that changed, merged into the stored ones */
+  agentOptions?: AgentOptions;
+  /** The reader's instructions, whole; '' for none */
+  instructions?: string;
   prCli?: PrCliId | null;
 }
 

@@ -15,7 +15,7 @@ import {
   type Bundle,
 } from './store.ts';
 import { relPath } from '../paths.ts';
-import { buildPreviewsOn, pseudocodeOn } from './settings.ts';
+import { buildPreviewsOn, pseudocodeOn, readerInstructions } from './settings.ts';
 import { writeAssets } from './previews.ts';
 import { recordSubmit } from './progress.ts';
 
@@ -63,6 +63,7 @@ export async function runSummary(rest: string[], cwd: string): Promise<void> {
       sources: new Map([...diff.sources].map(([abs, src]) => [relPath(diff.root, abs), src])),
       drawings: buildPreviewsOn(config),
       pseudocode: pseudocodeOn(config),
+      instructions: readerInstructions(),
     });
     console.log(result.instructions);
     return;

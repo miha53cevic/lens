@@ -53,6 +53,9 @@ Then in the app, **App** (the plug in the tab strip) installs the `lens` command
    /lens-review
    ```
 
+   Or pick an agent in Settings → AI, and lens runs it for the Summary and Ask. Your instructions
+   to the agent go there too.
+
 4. To **Ask** about the code, type your question in lens and have your agent answer it:
 
    ```
@@ -98,9 +101,10 @@ Add a `.lens.json` to your repository; it merges over [lens's defaults](lens.def
 | `theme` | the starting code theme: `"andromeda-italic"` (the default, [Andromeda](https://github.com/EliverLara/Andromeda) Italic, MIT) or any [Shiki theme](https://shiki.style/themes) |
 | `buildPreviews` | the summary includes UI previews and run-time diagrams (default `true`) |
 | `typescriptLsp` | hovering a name shows its type, ⌘-click or Ctrl-click goes to its definition (default `false`) |
+| `agent` | the agent lens runs itself: `"claude"`, or `null` for your own through the skills (default `null`) |
 | `timings` | record how long lens's steps take (default `true`) |
 
-The last three are also switches in Settings, which win over the file. Folding works on
+The last four are also in Settings, which wins over the file. Folding works on
 TypeScript and JavaScript; other files get diff markers and syntax colors.
 
 ## Development

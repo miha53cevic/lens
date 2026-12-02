@@ -69,6 +69,8 @@ export interface PrepareInput {
   drawings?: boolean;
   /** Pseudocode is on: the whole-diff pass asks for flows as pseudocode */
   pseudocode?: boolean;
+  /** What the reader tells the agent in every summary (Settings) */
+  instructions?: string;
 }
 
 /** Files that draw UI without being a component or a hook lens can name */
@@ -427,7 +429,7 @@ ${FLOWS_RULE}
 ## Overview
 ${OVERVIEW_RULE}
 ${drawingRules(input, dir)}${pseudocodeRules(input)}`
-}`;
+}${readerRules(input)}`;
 }
 
 const FLOWS_RULE = `Flows are how the reviewer reads the diff: they open a flow and walk its units in order.
@@ -495,7 +497,18 @@ ${FLOWS_RULE}
 ## Overview
 ${OVERVIEW_RULE}
 `
-}${drawingsDone ? '' : drawingRules(input, dir)}${pseudocodeDone ? '' : pseudocodeRules(input)}`;
+}${drawingsDone ? '' : drawingRules(input, dir)}${pseudocodeDone ? '' : pseudocodeRules(input)}${readerRules(input)}`;
+}
+
+/** What the reader wants of every summary, after lens's own rules, which win. */
+function readerRules(input: PrepareInput): string {
+  if (!input.instructions) return '';
+  return `
+## The reader's instructions
+Follow these too, where they don't go against the rules above (what to run and write, the limits, the result's shape).
+
+${input.instructions}
+`;
 }
 
 /** Each flow as an algorithm, before and now, while the reader has turned pseudocode on. */

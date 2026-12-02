@@ -145,3 +145,47 @@ pageTest("Settings' Agent menu picks lens's own agent, or yours: the summary fol
   await settle();
   assert.deepEqual(page.requests.filter((request) => request.path === '/api/settings').at(-1)?.body, { agent: null });
 });
+
+pageTest('Settings → AI: the agent, its model and effort once lens runs one, and the instructions', async (page) => {
+  const posted = () => page.requests.filter((request) => request.path === '/api/settings').map(({ body }) => body);
+  const pick = async (id: string, value: string) => {
+    const menu = $('#' + id) as HTMLSelectElement;
+    menu.value = value;
+    menu.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+  };
+  await key(',');
+  await click($('#settings-tab-ai'));
+  assert.ok($('[data-page="ai"] #agent'));
+  assert.equal($$('#agent-model, #agent-effort').length, 0, "the reader's own agent: its session decides");
+  assert.ok($('[data-page="ai"] #instructions'), 'which the skills follow too');
+
+  await pick('agent', 'claude');
+  assert.deepEqual(
+    [...($('#agent-model') as HTMLSelectElement).options].map((option) => option.textContent),
+    ['Default', 'Fable', 'Opus', 'Sonnet', 'Haiku'],
+  );
+  await pick('agent-model', 'opus');
+  await pick('agent-effort', 'high');
+  await pick('agent-model', '');
+  assert.deepEqual(posted().slice(1), [
+    { agentOptions: { claude: { model: 'opus' } } },
+    { agentOptions: { claude: { effort: 'high' } } },
+    { agentOptions: { claude: { model: null } } },
+  ]);
+  assert.equal(($('#agent-model') as HTMLSelectElement).value, '');
+  assert.equal(($('#agent-effort') as HTMLSelectElement).value, 'high', 'the other pick stays');
+
+  const field = () => $('#instructions') as HTMLTextAreaElement;
+  const before = posted().length;
+  field().focus();
+  field().blur();
+  await settle();
+  assert.equal(posted().length, before, 'left as it was: nothing to save');
+  field().focus();
+  field().value = '  Write plainly. ';
+  field().blur();
+  await settle();
+  assert.deepEqual(posted().at(-1), { instructions: 'Write plainly.' });
+  assert.equal(field().value, 'Write plainly.');
+});

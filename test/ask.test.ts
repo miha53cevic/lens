@@ -540,6 +540,13 @@ test('questionText for an agent lens runs: the answer is its final message, and 
     const plain = { ...q, concerns: [], breaks: [] };
     const opts = { root: dir, cwd: dir, port: 5326 };
     const agent = questionText(plain, changeContext(input, q), opts);
+    assert.ok(!agent.includes("THE READER'S INSTRUCTIONS"), 'none set: no block');
+    const told = { ...opts, instructions: 'Write plainly.' };
+    const asked = questionText(plain, changeContext(input, q), told);
+    assert.match(asked, /THE READER'S INSTRUCTIONS .*\nWrite plainly\.\n/);
+    assert.ok(asked.indexOf(RULES) < asked.indexOf('Write plainly.'), 'after the rules');
+    const pasted = questionText(plain, changeContext(input, q), { ...told, forCopy: true });
+    assert.ok(!pasted.includes('Write plainly.'), 'a chat paste goes without');
     assert.ok(agent.includes('read-only subagent'), "the user's agent may hand it to a read-only one");
     assert.ok(!agent.includes('EARLIER'), 'nothing asked before: no block');
 

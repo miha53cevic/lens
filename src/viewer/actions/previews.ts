@@ -7,7 +7,7 @@ import { check } from '../../ui/poll.ts';
 import { askWatcher } from '../ask/rail.ts';
 import { api, noteDone, tracked } from './status.ts';
 import { cssPx } from '../../ui/zoom.ts';
-import type { AgentId } from '../../cli-app/agents/types.ts';
+import type { AgentId, AgentPicks } from '../../cli-app/agents/types.ts';
 import type { PrCliId } from '../../cli-app/prcli/types.ts';
 
 /** How tall a preview's frame may grow to fit its screen */
@@ -57,6 +57,36 @@ export function setAgent(agent: AgentId | null): Promise<boolean> {
     void check(askWatcher.id);
     noteDone('Agent saved');
   });
+}
+
+/** The model or effort the picked agent's next runs take; null: its own default. */
+export function setAgentPick(agent: AgentId, picks: AgentPicks): Promise<boolean> {
+  const name = 'model' in picks ? 'model' : 'effort';
+  return tracked(
+    { id: 'agent-' + name, label: `Saving the ${name}…`, failed: `Couldn't save the ${name}` },
+    async () => {
+      await api('POST /api/settings', { body: { agentOptions: { [agent]: picks } } });
+      update((state) => ({
+        data: {
+          ...state.data,
+          agentOptions: { ...state.data.agentOptions, [agent]: { ...state.data.agentOptions[agent], ...picks } },
+        },
+      }));
+      noteDone(name === 'model' ? 'Model saved' : 'Effort saved', 'the agent takes it on its next run');
+    },
+  );
+}
+
+/** What the reader tells the agent in every summary and answer, whoever runs it. */
+export function setInstructions(instructions: string): Promise<boolean> {
+  return tracked(
+    { id: 'instructions', label: 'Saving the instructions…', failed: "Couldn't save the instructions" },
+    async () => {
+      await api('POST /api/settings', { body: { instructions } });
+      update((state) => ({ data: { ...state.data, instructions } }));
+      noteDone('Instructions saved', 'your agent follows them on its next summary or answer');
+    },
+  );
 }
 
 /** The pick: the CLI lens asks about pull requests (prcli/), or git alone. A refresh uses it. */

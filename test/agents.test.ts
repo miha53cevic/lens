@@ -13,11 +13,26 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentRunner, agentRuns, AGENT_IDS, runAgent, stopRun, STOPPED } from '../src/cli-app/agents/index.ts';
+import {
+  agentRunner,
+  agentRuns,
+  AGENT_IDS,
+  checkAgentOptions,
+  runAgent,
+  stopRun,
+  STOPPED,
+} from '../src/cli-app/agents/index.ts';
 import { lensShim, selfCommand } from '../src/cli-app/agents/run.ts';
 import { claude, claudeResult, claudeTools, editRule, findClaude, READ_TOOLS } from '../src/cli-app/agents/claude.ts';
 import type { AgentRunner } from '../src/cli-app/agents/types.ts';
 import { createSummaryRunner, summaryPrompt } from '../src/cli-app/summary/agentRun.ts';
+import {
+  agentPicks,
+  readerInstructions,
+  readSettings,
+  settingsPath,
+  writeSettings,
+} from '../src/cli-app/summary/settings.ts';
 import { readStored } from '../src/cli-app/summary/store.ts';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -173,6 +188,41 @@ test("runAgent: headless, only the access it's given, the prompt on stdin, this 
   assert.deepEqual(agentRuns(), [], 'off the list once done');
 });
 
+test('the picks: passed as flags before the tools, none when left at the default', () => {
+  const task = { cwd: dir, prompt: 'x', access: read, timeoutMs: 1000 };
+  const flags = (picks: { model?: string | null; effort?: string | null }) => {
+    const { args } = claude.command({ ...task, picks });
+    return args.slice(5, args.indexOf('--allowedTools'));
+  };
+  assert.deepEqual(flags({ model: 'opus', effort: 'high' }), ['--model', 'opus', '--effort', 'high']);
+  assert.deepEqual(flags({ model: null, effort: 'low' }), ['--effort', 'low']);
+  assert.deepEqual(flags({}), []);
+});
+
+test("the picks and instructions are kept on the machine: one pick at a time, and only a runner's own values", () => {
+  try {
+    writeSettings({ agentOptions: { claude: { model: 'opus' } } });
+    writeSettings({ agentOptions: { claude: { effort: 'high' } } });
+    assert.deepEqual(agentPicks('claude'), { model: 'opus', effort: 'high' });
+    writeSettings({ agentOptions: { claude: { model: null } }, instructions: ' Write plainly. ' });
+    assert.deepEqual(agentPicks('claude'), { model: null, effort: 'high' });
+    assert.equal(readerInstructions(), 'Write plainly.');
+
+    const { options, bad } = checkAgentOptions({ claude: { model: '--x & calc', effort: 'low' }, other: {} });
+    assert.deepEqual(options, { claude: { effort: 'low' } });
+    assert.deepEqual(bad, ['claude.model', 'other']);
+    assert.deepEqual(checkAgentOptions('x').bad, ['agentOptions']);
+    writeFileSync(settingsPath(), JSON.stringify({ agentOptions: { claude: { model: 'x y' } }, instructions: 5 }));
+    assert.deepEqual(
+      readSettings(),
+      { agentOptions: { claude: {} } },
+      'a hand-edited one that does not check is skipped',
+    );
+  } finally {
+    rmSync(settingsPath(), { force: true });
+  }
+});
+
 test("runAgent: the agent's failure, a missing one, one that never answers, and a runner that refuses", async () => {
   process.env.FAKE_CLAUDE_MODE = 'fail';
   const task = { cwd: dir, prompt: 'x', access: read, timeoutMs: 30_000 };
@@ -260,6 +310,7 @@ test('the summary runner: the agent prepares, writes and submits through this le
   git('commit', '-qm', 'base');
   writeFileSync(join(dir, 'calc.ts'), 'export const one = () => 2 - 1;\n');
 
+  writeSettings({ agentOptions: { claude: { model: 'sonnet' } }, instructions: 'Look closely at migrations.' });
   process.env.FAKE_CLAUDE_MODE = 'summary';
   const runner = createSummaryRunner();
   const start = { runner: claude, cwd: dir, root: dir, prepare: 'lens summary prepare', label: 'diff@main' };
@@ -275,6 +326,10 @@ test('the summary runner: the agent prepares, writes and submits through this le
   assert.equal(stored?.units['calc.ts#one']?.headline, 'Claude wrote this');
   const [run] = runs();
   assert.ok(run.args.includes('Bash(lens summary:*)'));
+  assert.equal(run.args[run.args.indexOf('--model') + 1], 'sonnet');
+  const instructions = readFileSync(join(dir, '.lens', 'summary', 'diff@main', 'instructions.md'), 'utf8');
+  assert.match(instructions, /## The reader's instructions\n[^]*Look closely at migrations\./);
+  rmSync(settingsPath(), { force: true });
   assert.ok(run.args.includes(`Edit(//${dir.replace(/^\//, '')}/.lens/summary/**)`));
 
   process.env.FAKE_CLAUDE_MODE = 'fail';

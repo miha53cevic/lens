@@ -9,7 +9,19 @@ import { findConfigPath, type ConfigProblem } from '../../config.ts';
 import type { SummaryView } from '../../summary/view.ts';
 import { removeServerInfo, writeServerInfo } from '../../ask/discovery.ts';
 import { createAskRoutes } from '../../ask/routes.ts';
-import { agentRunner, agentRuns, allRunners, isAgentId, stopAll, stopRun, type AgentId } from '../../agents/index.ts';
+import {
+  agentRunner,
+  agentRuns,
+  allRunners,
+  checkAgentOptions,
+  INSTRUCTIONS_MAX,
+  isAgentId,
+  stopAll,
+  stopRun,
+  type AgentChoice,
+  type AgentId,
+  type AgentOptions,
+} from '../../agents/index.ts';
 import { allPrClis, isPrCliId, type PrCliId } from '../../prcli/index.ts';
 import { createSummaryRunner } from '../../summary/agentRun.ts';
 import { reviewWorktree } from '../../summary/store.ts';
@@ -102,6 +114,10 @@ export interface ViewerInput {
   timings: boolean;
   /** The agent lens runs itself for the summary and Ask (agents/), the same way; null: the user's own, through the skills */
   agent: AgentId | null;
+  /** Each runner's model and effort, as picked in Settings */
+  agentOptions: AgentOptions;
+  /** What the reader tells the agent in every summary and answer; '' for nothing */
+  instructions: string;
   /** The CLI lens asks about pull requests (prcli/), the same way; null: git alone */
   prCli: PrCliId | null;
   /** PR mode: "owner/repo#N — title", shown in the viewer header */
@@ -149,8 +165,8 @@ export type ViewerPayload = Omit<ViewerInput, 'root' | 'cwd' | 'files' | 'latest
   files: (ViewerFile & { tokens: ViewerToken[][]; removedTokens: ViewerToken[][][] })[];
   themePinned: boolean;
   canRefresh: boolean;
-  /** The runners the Settings menu offers, by the names it shows */
-  agents: { id: AgentId; name: string }[];
+  /** The runners the Settings menu offers, by the names it shows, and what each one's runs can be told */
+  agents: { id: AgentId; name: string; models: AgentChoice[]; efforts: AgentChoice[] }[];
   /** The pull request CLIs the Settings menu offers, by the names it shows */
   prClis: { id: PrCliId; name: string }[];
   /** Which analysis the files are from: tokens fetched later are applied only when theirs is the same */
@@ -312,7 +328,7 @@ export function viewerPayload(
     notes: opts.notes ?? [],
     marks: opts.marks ?? { files: [], units: [], concerns: {} },
     view: opts.view ?? {},
-    agents: allRunners().map(({ id, name }) => ({ id, name })),
+    agents: allRunners().map(({ id, name, models, efforts }) => ({ id, name, models, efforts })),
     prClis: allPrClis().map(({ id, name }) => ({ id, name })),
     settingsFile: settingsPath(),
   };
@@ -562,8 +578,8 @@ export async function serveViewer(
       res.end(preview.body);
     })
     .json('POST /api/settings', parseSettings, (settings) => {
-      writeSettings(settings);
-      current = { ...current, ...settings };
+      const { agentOptions } = writeSettings(settings);
+      current = { ...current, ...settings, agentOptions: agentOptions ?? {} };
       if (settings.timings !== undefined) setTimings(current.root, settings.timings);
       // a question asked before the agent was picked is still waiting
       if (settings.agent) ask.kick();
@@ -619,7 +635,7 @@ export async function serveViewer(
     })
     .json('POST /api/agent/summary', noBody, () => {
       const runner = agentRunner(current.agent);
-      if (!runner) throw new HttpError(404, 'no agent is picked: Settings → Experimental');
+      if (!runner) throw new HttpError(404, 'no agent is picked: Settings → AI');
       syncSummary();
       const summary = current.summary;
       if (!summary) throw new HttpError(400, 'only a diff or a PR has a summary');
@@ -723,7 +739,7 @@ export async function serveViewer(
 }
 
 function parseSettings(raw: unknown): SettingsRequest | { error: string } {
-  const { buildPreviews, pseudocode, typescriptLsp, timings, agent, prCli } = (
+  const { buildPreviews, pseudocode, typescriptLsp, timings, agent, agentOptions, instructions, prCli } = (
     raw && typeof raw === 'object' ? raw : {}
   ) as Record<string, unknown>;
   const given = {
@@ -732,15 +748,23 @@ function parseSettings(raw: unknown): SettingsRequest | { error: string } {
     ...(typescriptLsp !== undefined && { typescriptLsp }),
     ...(timings !== undefined && { timings }),
   };
-  if (Object.keys(given).length === 0 && agent === undefined && prCli === undefined)
-    return { error: 'name buildPreviews, pseudocode, typescriptLsp, timings, agent or prCli' };
+  if (Object.keys(given).length === 0 && [agent, agentOptions, instructions, prCli].every((it) => it === undefined))
+    return {
+      error: 'name buildPreviews, pseudocode, typescriptLsp, timings, agent, agentOptions, instructions or prCli',
+    };
   if (Object.values(given).some((on) => typeof on !== 'boolean')) return { error: 'a switch must be true or false' };
   if (agent !== undefined && agent !== null && !isAgentId(agent))
     return { error: "agent must be null or a runner's id" };
+  const bad = agentOptions === undefined ? [] : checkAgentOptions(agentOptions).bad;
+  if (bad.length > 0) return { error: 'not a pick the agent offers: ' + bad.join(', ') };
+  if (instructions !== undefined && (typeof instructions !== 'string' || instructions.length > INSTRUCTIONS_MAX))
+    return { error: `instructions must be a text of at most ${INSTRUCTIONS_MAX} characters` };
   if (prCli !== undefined && prCli !== null && !isPrCliId(prCli)) return { error: "prCli must be null or a CLI's id" };
   return {
     ...given,
     ...(agent !== undefined && { agent }),
+    ...(agentOptions !== undefined && { agentOptions: checkAgentOptions(agentOptions).options }),
+    ...(instructions !== undefined && { instructions }),
     ...(prCli !== undefined && { prCli }),
   } as SettingsRequest;
 }

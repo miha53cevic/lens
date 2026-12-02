@@ -8,6 +8,9 @@ export type AgentId = (typeof AGENT_IDS)[number];
 
 export const isAgentId = (value: unknown): value is AgentId => AGENT_IDS.includes(value as AgentId);
 
+/** Characters of the reader's instructions (Settings): they go into every prompt */
+export const INSTRUCTIONS_MAX = 2000;
+
 /**
  * What a run may do. A runner that can't hold it to that refuses the run (`command` throws)
  * rather than allow more.
@@ -18,11 +21,28 @@ export type AgentAccess =
   /** The summary: also run `lens summary`, and write only under `writeUnder` (absolute) */
   | { kind: 'summary'; writeUnder: string };
 
+/** The reader's picks for a runner's runs: values of its `models` and `efforts`. null or left out is the CLI's own default. */
+export interface AgentPicks {
+  model?: string | null;
+  effort?: string | null;
+}
+
+/** Each runner's picks, kept apart: a model of one means nothing to another */
+export type AgentOptions = Partial<Record<AgentId, AgentPicks>>;
+
+/** A value a pick may take, and its name in the menu */
+export interface AgentChoice {
+  value: string;
+  label: string;
+}
+
 export interface AgentTask {
   cwd: string;
   /** Sent on stdin: a long one would pass Windows' command-line limit as an argument */
   prompt: string;
   access: AgentAccess;
+  /** What the reader picked for the runs; left out, the CLI's own defaults */
+  picks?: AgentPicks;
   timeoutMs: number;
 }
 
@@ -40,6 +60,9 @@ export interface AgentRunner {
   name: string;
   /** What the app's card says to run when it's logged out; null when it has no such step */
   loginCommand: string | null;
+  /** What Settings offers; empty when its CLI can't be told, and the row is left out */
+  models: AgentChoice[];
+  efforts: AgentChoice[];
   status(): Promise<AgentStatus>;
   /** The program and its arguments for a task; throws when it can't run it (not installed, or the access is more than it can limit) */
   command(task: AgentTask): { file: string; args: string[] };

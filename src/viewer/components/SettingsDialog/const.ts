@@ -1,4 +1,5 @@
 import type { SettingsPage } from '../../store.ts';
+import type { AgentPicks } from '../../../cli-app/agents/types.ts';
 
 export const LEVELS = [
   { value: -1, label: 'off', tip: 'nothing folds' },
@@ -13,6 +14,7 @@ export const VIEW_PAGES: { id: Exclude<SettingsPage, 'config'>; label: string }[
   { id: 'general', label: 'General' },
   { id: 'code', label: 'Code' },
   { id: 'summary', label: 'Summary' },
+  { id: 'ai', label: 'AI' },
   { id: 'experimental', label: 'Experimental' },
   { id: 'debug', label: 'Debug' },
 ];
@@ -35,3 +37,9 @@ export const CATEGORY_WHAT: Record<string, string> = {
 
 /** How many of a long list the Config page shows before "+N more". */
 export const LIST_SHOWN = 5;
+
+/** One object, so a selector that reads it doesn't see a change */
+export const NO_PICKS: AgentPicks = {};
+
+export const INSTRUCTIONS_PLACEHOLDER =
+  'What the agent should know in every summary and answer, e.g. "Look closely at migrations. Our API clients can\'t be updated. Write plainly."';

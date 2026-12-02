@@ -154,6 +154,8 @@ export interface QuestionTextOptions {
   forCopy?: boolean;
   /** For an agent lens runs itself (agents/): its final message is the answer, so no reply command */
   headless?: boolean;
+  /** What the reader tells the agent in every answer (Settings); a chat paste goes without, its agent has its own */
+  instructions?: string;
   /** The conversation so far on this change, oldest first */
   earlier?: AskExchange[];
   /** Repo root, printed so the agent knows what paths are relative to */
@@ -178,6 +180,10 @@ export function questionText(
       : `lens ask · ${q.id} · ${about}\nrepo: ${toPosix(opts.root)} — paths below are relative to it`,
   );
   if (!opts.forCopy) out.push(opts.headless ? RULES : RULES + '\n' + SUBAGENT_RULE);
+  if (!opts.forCopy && opts.instructions)
+    out.push(
+      `THE READER'S INSTRUCTIONS  for every answer; the rules above and the reply below come first\n${opts.instructions}`,
+    );
   if (opts.earlier && opts.earlier.length > 0) {
     out.push(
       'EARLIER  what the reader already asked about this change, and the answers, oldest first — the question may follow up on them\n' +

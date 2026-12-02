@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { runAgent, type AgentRunner } from '../agents/index.ts';
+import { agentPicks } from './settings.ts';
 import { lensDir } from './store.ts';
 import type { AgentSummaryRun } from '../api/contract.ts';
 
@@ -47,6 +48,7 @@ export function createSummaryRunner(): SummaryRunner {
           cwd,
           prompt: summaryPrompt(prepare),
           access: { kind: 'summary', writeUnder: join(lensDir(root), 'summary') },
+          picks: agentPicks(runner.id),
           timeoutMs: SUMMARY_TIMEOUT_MS,
         },
         { kind: 'summary', label },

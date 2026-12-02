@@ -17,7 +17,15 @@ import {
   stepCodeSize,
   stepUiZoom,
 } from '../../actions/prefs.ts';
-import { setAgent, setBuildPreviews, setPrCli, setPseudocode, setTypescriptLsp } from '../../actions/previews.ts';
+import {
+  setAgent,
+  setAgentPick,
+  setBuildPreviews,
+  setInstructions,
+  setPrCli,
+  setPseudocode,
+  setTypescriptLsp,
+} from '../../actions/previews.ts';
 import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
@@ -34,7 +42,9 @@ import { EDITOR_IDS, EDITOR_NAMES, isEditorId } from '../../../cli-app/editorIds
 import { setEditor } from '../../actions/editor.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { Switch } from '../../../ui/Switch.tsx';
-import { LEVELS } from './const.ts';
+import { INSTRUCTIONS_PLACEHOLDER, LEVELS, NO_PICKS } from './const.ts';
+import { INSTRUCTIONS_MAX } from '../../../cli-app/agents/types.ts';
+import { TextArea } from '../../../ui/TextArea.tsx';
 import { PageTitle, SettingRow } from './SettingRow.tsx';
 import { foldLevelHint } from './util.ts';
 
@@ -68,6 +78,9 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     timings: state.data.timings,
     agent: state.data.agent,
     agents: state.data.agents,
+    runner: state.data.agents.find(({ id }) => id === state.data.agent) ?? null,
+    picks: (state.data.agent && state.data.agentOptions[state.data.agent]) || NO_PICKS,
+    instructions: state.data.instructions,
     prCli: state.data.prCli,
     prClis: state.data.prClis,
     fullUnits: state.fullUnits,
@@ -304,6 +317,68 @@ export function ViewPages({ page }: { page: SettingsPage }) {
           </>,
         )}
       {shown(
+        'ai',
+        <>
+          {group(
+            'Agent',
+            <>
+              <SettingRow label='Agent' htmlFor='agent' hint='writes the summary and answers Ask'>
+                <Select
+                  id='agent'
+                  label='Agent'
+                  value={view.agent ?? ''}
+                  options={[
+                    { value: '', label: 'Your agent (skills)' },
+                    ...view.agents.map(({ id, name }) => ({ value: id, label: name })),
+                  ]}
+                  onChange={(value) => void setAgent(isAgentId(value) ? value : null)}
+                />
+              </SettingRow>
+              {view.runner && view.runner.models.length > 0 && (
+                <SettingRow label='Model' htmlFor='agent-model'>
+                  <Select
+                    id='agent-model'
+                    label='Model'
+                    value={view.picks.model ?? ''}
+                    options={[{ value: '', label: 'Default' }, ...view.runner.models]}
+                    onChange={(value) => void setAgentPick(view.runner!.id, { model: value || null })}
+                  />
+                </SettingRow>
+              )}
+              {view.runner && view.runner.efforts.length > 0 && (
+                <SettingRow label='Effort' htmlFor='agent-effort' hint='more is slower and costs more'>
+                  <Select
+                    id='agent-effort'
+                    label='Effort'
+                    value={view.picks.effort ?? ''}
+                    options={[{ value: '', label: 'Default' }, ...view.runner.efforts]}
+                    onChange={(value) => void setAgentPick(view.runner!.id, { effort: value || null })}
+                  />
+                </SettingRow>
+              )}
+            </>,
+          )}
+          {group(
+            'Instructions',
+            // saved on leaving it; a key: text that arrives otherwise (a refresh) replaces what's shown
+            <TextArea
+              key={view.instructions}
+              id='instructions'
+              aria-label='Instructions'
+              className='mt-2'
+              rows={5}
+              maxLength={INSTRUCTIONS_MAX}
+              placeholder={INSTRUCTIONS_PLACEHOLDER}
+              defaultValue={view.instructions}
+              onBlur={(event) => {
+                const typed = event.target.value.trim();
+                if (typed !== view.instructions) void setInstructions(typed);
+              }}
+            />,
+          )}
+        </>,
+      )}
+      {shown(
         'experimental',
         group(
           'Experimental',
@@ -321,18 +396,6 @@ export function ViewPages({ page }: { page: SettingsPage }) {
               hint='a third diff editor layout: the file as it is now, its changes in the gutter, the old lines on a click'
             >
               <Switch id='editor-layout' checked={view.editorLayout} onChange={setEditorLayout} />
-            </SettingRow>
-            <SettingRow label='Agent' htmlFor='agent' hint='lens runs it itself, or yours runs the skills'>
-              <Select
-                id='agent'
-                label='Agent'
-                value={view.agent ?? ''}
-                options={[
-                  { value: '', label: 'Your agent (skills)' },
-                  ...view.agents.map(({ id, name }) => ({ value: id, label: name })),
-                ]}
-                onChange={(value) => void setAgent(isAgentId(value) ? value : null)}
-              />
             </SettingRow>
             <SettingRow
               label='Pull requests'

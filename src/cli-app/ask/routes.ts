@@ -5,6 +5,7 @@ import { readBody, sendJson as send } from '../render/web/http.ts';
 import type { ViewerInput } from '../render/web/server.ts';
 import { placedHash } from '../summary/units.ts';
 import { agentRunner, runAgent, STOPPED } from '../agents/index.ts';
+import { agentPicks, readerInstructions } from '../summary/settings.ts';
 import { findCites } from './cites.ts';
 import { changeContext, questionText, type AskExchange } from './context.ts';
 import {
@@ -89,6 +90,7 @@ export function createAskRoutes(current: () => ViewerInput, port: number): AskRo
     return questionText(q, changeContext(input, q), {
       ...mode,
       earlier: earlierOn(q),
+      instructions: readerInstructions(),
       root: input.root,
       cwd: input.cwd,
       port,
@@ -116,6 +118,7 @@ export function createAskRoutes(current: () => ViewerInput, port: number): AskRo
         cwd: input.root,
         prompt: textFor(q, { headless: true }),
         access: { kind: 'read' },
+        picks: agentPicks(runner.id),
         // past this the session hands the question out again
         timeoutMs: REHAND_AFTER_MS,
       },

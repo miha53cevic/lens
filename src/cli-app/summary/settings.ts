@@ -3,7 +3,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { LensConfig } from '../model.ts';
-import { isAgentId, type AgentId } from '../agents/types.ts';
+import {
+  checkAgentOptions,
+  INSTRUCTIONS_MAX,
+  isAgentId,
+  type AgentId,
+  type AgentOptions,
+  type AgentPicks,
+} from '../agents/index.ts';
 import { isPrCliId, type PrCliId } from '../prcli/types.ts';
 import { isEditorId } from '../editorIds.ts';
 import type { ViewSettings } from '../api/contract.ts';
@@ -23,6 +30,10 @@ export interface LocalSettings {
   agent?: AgentId | null;
   /** The reader's pick, over the config's: null is git alone even where the config names a CLI */
   prCli?: PrCliId | null;
+  /** Each runner's model and effort (agents/) */
+  agentOptions?: AgentOptions;
+  /** What the reader tells the agent in every summary and answer, whoever runs it */
+  instructions?: string;
   view?: ViewSettings;
 }
 
@@ -126,6 +137,8 @@ export function readSettings(): LocalSettings {
       ...(typeof raw?.timings === 'boolean' ? { timings: raw.timings } : {}),
       ...(raw?.agent === null || isAgentId(raw?.agent) ? { agent: raw.agent } : {}),
       ...(raw?.prCli === null || isPrCliId(raw?.prCli) ? { prCli: raw.prCli } : {}),
+      ...(raw?.agentOptions ? { agentOptions: checkAgentOptions(raw.agentOptions).options } : {}),
+      ...(typeof raw?.instructions === 'string' ? { instructions: raw.instructions.slice(0, INSTRUCTIONS_MAX) } : {}),
       // a hand-edited value that doesn't check is skipped, as the config's are
       ...(raw?.view ? { view: checkView(raw.view).view } : {}),
     };
@@ -142,6 +155,13 @@ export function writeSettings(patch: LocalSettings): LocalSettings {
     const view: Record<string, unknown> = { ...saved.view, ...patch.view };
     for (const [name, value] of Object.entries(view)) if (value === null) delete view[name];
     next.view = view as ViewSettings;
+  }
+  if (patch.agentOptions) {
+    // as the view's: one pick changes at a time, beside the runner's other and the other runners'
+    const options: AgentOptions = { ...saved.agentOptions };
+    for (const [id, picks] of Object.entries(patch.agentOptions))
+      options[id as AgentId] = { ...options[id as AgentId], ...picks };
+    next.agentOptions = options;
   }
   mkdirSync(lensHome(), { recursive: true });
   writeAtomic(settingsPath(), JSON.stringify(next, null, 2) + '\n');
@@ -172,6 +192,21 @@ export function timingsOn(config: LensConfig): boolean {
 export function agentOn(config: LensConfig): AgentId | null {
   const settings = readSettings();
   return 'agent' in settings ? (settings.agent ?? null) : config.agent;
+}
+
+/** Every runner's picks, for the Settings menus */
+export function agentOptions(): AgentOptions {
+  return readSettings().agentOptions ?? {};
+}
+
+/** The model and effort a run of this agent takes, read as it starts */
+export function agentPicks(id: AgentId): AgentPicks {
+  return agentOptions()[id] ?? {};
+}
+
+/** What the reader tells the agent in every summary and answer; '' for nothing */
+export function readerInstructions(): string {
+  return (readSettings().instructions ?? '').trim();
 }
 
 /** The pull request CLI lens asks (prcli/): the reader's pick, else the config's; null: git alone */

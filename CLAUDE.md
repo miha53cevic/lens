@@ -115,6 +115,7 @@ With `agent` picked (`null` by default: the user's own agent, through the skills
 - Ask (`ask/routes.ts`): each question's text (`questionText`, `headless: true`) goes on stdin, its final message is the answer. A failure, or a Stop ("Stopped."), is the answer, so the rail says it.
 - **Processes are `run.ts`'s, once**: each run is its own process group (Windows: its tree), killed whole by a Stop (`POST /api/agent/runs/:id/stop`, the Running dialog), its timeout, or `stopAll()`, which runs on SIGINT/SIGTERM/SIGHUP and `exit`. The app starts lens with `--stop-with-stdin` (it stops when the app is gone) and SIGKILLs one that doesn't exit. Only a SIGKILL of lens leaves a run going, until it finishes.
 - `lens info` carries the picked agent's status (`agent`, null when none: then nothing is checked); with `--integrations` it lists it beside git (and the PR CLI) for the App page's Integrations, and the strip's dot lights when it's missing or logged out.
+- The reader's picks (`agentOptions`, per runner, in `~/.lens/settings.json`) are only ever values a runner lists (`models`, `efforts`; `checkAgentOptions`). Their `instructions` go into the generated texts (`bundle.ts`, `ask/context.ts`), so the skills get them too; they're the reader's alone, never `.lens.json`'s: a reviewed branch must not steer its review.
 - Tests run a fake (`LENS_CLAUDE`, `test/fixtures/fakeClaude.ts`), never the real one.
 
 ## Pull request CLIs (`src/cli-app/prcli/`)

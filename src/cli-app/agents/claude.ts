@@ -81,6 +81,20 @@ export const claude: AgentRunner = {
   id: 'claude',
   name: 'Claude Code',
   loginCommand: 'claude auth login',
+  // the family names, which are always its newest model
+  models: [
+    { value: 'fable', label: 'Fable' },
+    { value: 'opus', label: 'Opus' },
+    { value: 'sonnet', label: 'Sonnet' },
+    { value: 'haiku', label: 'Haiku' },
+  ],
+  efforts: [
+    { value: 'low', label: 'Low' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'high', label: 'High' },
+    { value: 'xhigh', label: 'Extra high' },
+    { value: 'max', label: 'Max' },
+  ],
 
   async status(): Promise<AgentStatus> {
     const path = findClaude();
@@ -103,7 +117,19 @@ export const claude: AgentRunner = {
     const file = findClaude();
     if (!file) throw new Error("Claude Code isn't installed: no `claude` on the PATH");
     const { allowed, denied } = claudeTools(task.access);
-    const args = ['-p', '--output-format', 'json', '--permission-mode', 'dontAsk', '--allowedTools', ...allowed];
+    const { model, effort } = task.picks ?? {};
+    const picks = [...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])];
+    // --allowedTools takes every word up to the next flag: what it's given comes last
+    const args = [
+      '-p',
+      '--output-format',
+      'json',
+      '--permission-mode',
+      'dontAsk',
+      ...picks,
+      '--allowedTools',
+      ...allowed,
+    ];
     return { file, args: denied.length > 0 ? [...args, '--disallowedTools', ...denied] : args };
   },
 
