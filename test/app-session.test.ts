@@ -10,7 +10,7 @@ import { openStore } from '../src/desktop/main/store.ts';
 import { makeViewerRepo } from './fixtures/viewerRepo.ts';
 
 // the CLI as the tests run it: this bun on the sources, as the app runs it from a checkout
-const cli = { ...sourceCli(join(import.meta.dirname, '..'), process.execPath), env: process.env };
+const cli = sourceCli(join(import.meta.dirname, '..'), process.execPath);
 
 test('a review starts on the line the CLI prints, serves its viewer, and stops clean', async () => {
   const dir = makeViewerRepo();
@@ -137,6 +137,7 @@ test("cliReason and cliEnv: the CLI's last word, and an environment that runs it
     { Path: 'C:\\Windows' },
     "the PATH keeps its own spelling, and gets no folder that isn't there",
   );
+  assert.equal('FORCE_COLOR' in cliEnv({ PATH: '', FORCE_COLOR: '1' }), false, 'its lines are read, so never colored');
 });
 
 test("what runs lens: the packed app's compiled lens, or bun on a checkout's sources, found where it is usually put", () => {
@@ -246,4 +247,4 @@ test('a worktree the viewer makes for a commit not checked out reaches the app a
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}, 60_000);

@@ -18,7 +18,7 @@ import { sourceCli, runLens } from '../src/desktop/main/cli.ts';
 import { makeViewerRepo } from './fixtures/viewerRepo.ts';
 
 // the CLI as the tests run it: this bun on the sources, as the app runs it from a checkout
-const cli = { ...sourceCli(join(import.meta.dirname, '..'), process.execPath), env: process.env };
+const cli = sourceCli(join(import.meta.dirname, '..'), process.execPath);
 
 test('choiceArgs: each choice is the words you would type after `lens`', () => {
   assert.deepEqual(choiceArgs({ kind: 'diff', range: 'worktree' }), ['diff']);

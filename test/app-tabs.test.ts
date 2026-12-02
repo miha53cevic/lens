@@ -13,7 +13,7 @@ import { toPosix } from '../src/cli-app/paths.ts';
 import { makeViewerRepo } from './fixtures/viewerRepo.ts';
 
 // the CLI as the tests run it: this bun on the sources, as the app runs it from a checkout
-const cli = { ...sourceCli(join(import.meta.dirname, '..'), process.execPath), env: process.env };
+const cli = sourceCli(join(import.meta.dirname, '..'), process.execPath);
 
 /** A host that records what a tab asks of the window, and lets a test wait for it. */
 function fakeHost() {

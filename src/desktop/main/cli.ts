@@ -35,12 +35,18 @@ function extraPaths(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string[]
   return [];
 }
 
-/** The environment the CLI runs in: the app's, with git's usual homes on the PATH. */
+/**
+ * The environment the CLI runs in: the app's, with git's usual homes on the PATH, and without
+ * FORCE_COLOR, which has Bun color what it prints even to a pipe (NO_COLOR doesn't stop it): the
+ * app reads those lines. `bun test --parallel` sets it in a terminal.
+ */
 export function cliEnv(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform) {
   const key = pathKey(env);
   const current = (env[key] ?? '').split(delimiter).filter(Boolean);
   const added = extraPaths(platform, env).filter((dir) => !current.includes(dir) && existsSync(dir));
-  return { ...env, [key]: [...current, ...added].join(delimiter) };
+  const clean: NodeJS.ProcessEnv = { ...env, [key]: [...current, ...added].join(delimiter) };
+  delete clean.FORCE_COLOR;
+  return clean;
 }
 
 /** The compiled lens in `root`: what the packed app runs, from its resources. */
