@@ -24,7 +24,7 @@ test.skipIf(process.platform === 'win32')('install.sh is plain sh that parses', 
 
 test('install.sh fetches the asset the release workflow attaches, from the repository the app names', () => {
   const workflow = readFileSync(join(root, '.github', 'workflows', 'macos-app.yml'), 'utf8');
-  assert.match(workflow, new RegExp(`gh release upload "\\$TAG" ${APP_ASSET.replace('.', '\\.')}`));
+  assert.match(workflow, new RegExp(`gh release upload "\\$TAG" release/${APP_ASSET.replace('.', '\\.')}`));
   assert.ok(source.includes(`https://github.com/${REPOSITORY}/releases/latest/download/${APP_ASSET}`));
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
   assert.ok(readme.includes(INSTALL_COMMAND), "the README's line is the one the App page offers");
