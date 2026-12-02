@@ -16,6 +16,8 @@ interface RegionProps {
   /** The labels of the rows inside ("N12", "O5"): a note on one keeps the fold open */
   labels: string[];
   context: RowContext;
+  /** Editor layout: a closed removal is marked inside it, so its pill is marked too */
+  hidesRemoval?: boolean;
   /** Side by side: the old lines it hides (pairRows), for its row's left half */
   split?: { old: OldStretch | null };
   /** Its rows, unified or side by side */
@@ -23,7 +25,7 @@ interface RegionProps {
 }
 
 /** A fold: its pill, and its lines underneath (shown when it's open, or pinned by the fold level). */
-export function Region({ region, labels, context, split, children }: RegionProps) {
+export function Region({ region, labels, context, hidesRemoval, split, children }: RegionProps) {
   const { path, changedLines, gutter, marks } = context;
   const { open, pinned } = useLens((state) => ({
     open: isRegionOpen(state, path, region),
@@ -38,7 +40,7 @@ export function Region({ region, labels, context, split, children }: RegionProps
     <>
       <span className='num'>{String(region.startLine).padStart(gutter)}</span>
       {/* the changed-lines gutter bar shows on the pill too, so collapsed changes stay scannable in the margin */}
-      <span className={clsx('mark', touchesChange && 'changed')} />
+      <span className={clsx('mark', touchesChange ? 'changed' : hidesRemoval && 'del')} />
     </>
   );
   const pill = (

@@ -26,19 +26,29 @@ export function planRows(items: CodeItem[], context: RowContext): ReactNode[] {
 }
 
 function itemRows(item: CodeItem, itemIndex: number, context: RowContext): ReactNode[] {
-  const { lines, changedLines, removed, replaced, gutter, marks } = context;
+  const { path, lines, plainLines, changedLines, removed, replaced, gutter, marks } = context;
   const withNotes = (label: string, row: ReactNode) => [row, ...(marks?.notes?.get(label) ?? [])];
   switch (item.kind) {
     case 'line': {
       const label = 'N' + item.line;
+      const { change } = item;
+      // a closed change reads as the code it is now
+      const closed = change !== undefined && !change.open;
       return withNotes(
         label,
         <LineRow
           key={label}
           line={item.line}
-          html={lines[item.line - 1] ?? ''}
-          changed={changedLines.has(item.line)}
+          html={(closed && plainLines ? plainLines : lines)[item.line - 1] ?? ''}
+          changed={changedLines.has(item.line) && !closed}
           replaced={replaced?.lines.has(item.line)}
+          path={path}
+          editor={plainLines !== undefined}
+          changeKind={change?.kind}
+          changeKey={change?.key}
+          changeOpen={change?.open}
+          aboveKey={item.above?.key}
+          belowKey={item.below?.key}
           gutter={gutter}
           extraClass={marks?.classes?.get(label)}
         />,
@@ -53,6 +63,10 @@ function itemRows(item: CodeItem, itemIndex: number, context: RowContext): React
           html={removed.get(item.old) ?? escapeHtml(item.text)}
           oldLine={item.old}
           replaced={replaced?.old.has(item.old)}
+          path={path}
+          editor={plainLines !== undefined}
+          changeKind={item.change?.kind}
+          changeKey={item.change?.key}
           gutter={gutter}
           extraClass={marks?.classes?.get(label)}
         />,
@@ -64,7 +78,13 @@ function itemRows(item: CodeItem, itemIndex: number, context: RowContext): React
       return [<BreakRow key={'break' + itemIndex} gutter={gutter} />];
     case 'region':
       return [
-        <Region key={'R' + item.region.startLine} region={item.region} labels={bodyLabels(item.body)} context={context}>
+        <Region
+          key={'R' + item.region.startLine}
+          region={item.region}
+          labels={bodyLabels(item.body)}
+          hidesRemoval={hidesRemoval(item.body)}
+          context={context}
+        >
           {planRows(item.body, context)}
         </Region>,
       ];
@@ -75,6 +95,11 @@ function itemRows(item: CodeItem, itemIndex: number, context: RowContext): React
         </Context>,
       ];
   }
+}
+
+/** Editor layout: a closed removal's mark is on one of the fold's lines. */
+function hidesRemoval(body: CodeItem[]): boolean {
+  return body.some((item) => item.kind === 'line' && (item.above || item.below));
 }
 
 function bodyLabels(body: CodeItem[]): string[] {

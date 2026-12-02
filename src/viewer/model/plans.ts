@@ -41,18 +41,38 @@ export function planRegions(items: CodeItem[]): FoldRegion[] {
 }
 
 /** The code shows old and new side by side: the reader's switch, for a diff (a set of paths has no old side). */
-export function isSplit(state: Pick<LensState, 'sideBySide' | 'data'>): boolean {
-  return state.sideBySide && isDiffMode(state.data);
+export function isSplit(state: Pick<LensState, 'sideBySide' | 'editorLayout' | 'inEditor' | 'data'>): boolean {
+  return state.sideBySide && isDiffMode(state.data) && !isEditor(state);
+}
+
+/** The code reads as the file is now, its changes in the gutter: picked while it's offered, for a diff. */
+export function isEditor(state: Pick<LensState, 'editorLayout' | 'inEditor' | 'data'>): boolean {
+  return state.editorLayout && state.inEditor && isDiffMode(state.data);
+}
+
+export type Layout = 'split' | 'unified' | 'editor';
+
+export function layoutOf(state: LensState): Layout {
+  return isEditor(state) ? 'editor' : isSplit(state) ? 'split' : 'unified';
+}
+
+/** Hunks only, as the Code view follows it: the Editor layout shows the whole file. */
+export function showsHunksOnly(state: LensState): boolean {
+  return state.hunksOnly && !isEditor(state);
 }
 
 /** Long lines wrap: the reader's switch, or until it's set, side by side only (its halves are narrow). */
-export function wrapsLines(state: Pick<LensState, 'wrapLines' | 'sideBySide' | 'data'>): boolean {
+export function wrapsLines(
+  state: Pick<LensState, 'wrapLines' | 'sideBySide' | 'editorLayout' | 'inEditor' | 'data'>,
+): boolean {
   return state.wrapLines ?? isSplit(state);
 }
 
-/** The code shows removed lines: side by side always does, they're its left side. */
-export function showsRemoved(state: Pick<LensState, 'showRemoved' | 'sideBySide' | 'data'>): boolean {
-  return state.showRemoved || isSplit(state);
+/** The plan has the removed lines: side by side they're its left side, the Editor layout opens them one change at a time. */
+export function showsRemoved(
+  state: Pick<LensState, 'showRemoved' | 'sideBySide' | 'editorLayout' | 'inEditor' | 'data'>,
+): boolean {
+  return state.showRemoved || isSplit(state) || isEditor(state);
 }
 
 const oldLinesCache = new WeakMap<ViewFile, number[]>();
@@ -95,7 +115,7 @@ export function shownUnit(state: LensState, unit: ViewUnit): ViewUnit {
 
 /** The plan for `file` as shownFile gives it. */
 export function filePlan(state: LensState, file: ViewFile): FilePlan {
-  return buildFilePlan(file, state.hunksOnly, state.expandedGaps, showsRemoved(state));
+  return buildFilePlan(file, showsHunksOnly(state), state.expandedGaps, showsRemoved(state));
 }
 
 export function activeFile(state: LensState): ViewFile | null {
@@ -193,6 +213,11 @@ const buildUnitPlan = memo(
 
 export function unitFile(state: LensState, unit: ViewUnit): ViewFile | null {
   return state.data.files.find((file) => file.file === unit.displayFile) ?? null;
+}
+
+/** The lines a unit's code marks as changed: its own as drawn, or with Full units every change in its file. */
+export function unitChanges(plan: UnitPlan): readonly number[] {
+  return (plan.full ? plan.file?.changedLines : undefined) ?? plan.unit.changedLines;
 }
 
 export function unitPlan(state: LensState, unit: ViewUnit): UnitPlan {

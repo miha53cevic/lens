@@ -4,6 +4,7 @@ import { commit, type ConcernMark, getState, type SignalFilter, update } from '.
 import type { Unit } from '../model/signals.ts';
 import { currentUnit, listModel } from '../model/summaryList.ts';
 import { jumpToLine, landOn, stampWatcher } from './views.ts';
+import { openRemovedRow } from './folds.ts';
 import { saveMark } from './marks.ts';
 import { openInInbox, revealMatches } from './inbox.ts';
 import { api, tracked } from './status.ts';
@@ -102,8 +103,9 @@ function citedRow(label: string): HTMLElement | null {
 
 /** A cite: the line in the unit's code, its fold opened, scrolled to and flashed. */
 export function flashCited(label: string): boolean {
-  const row = citedRow(label);
   const unit = currentUnit(getState());
+  if (unit) openRemovedRow(unit.displayFile, label);
+  const row = citedRow(label);
   if (!row || !unit) return false;
   landOn(row, unit.displayFile, label, true);
   return true;

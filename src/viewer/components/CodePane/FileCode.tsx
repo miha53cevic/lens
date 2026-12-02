@@ -2,7 +2,17 @@ import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { useLens } from '../../store.ts';
-import { activeFile, filePlan, isSplit, showsRemoved, shownFile, splitRows, wrapsLines } from '../../model/plans.ts';
+import { changeRows } from '../../rows.ts';
+import {
+  activeFile,
+  filePlan,
+  isEditor,
+  isSplit,
+  showsRemoved,
+  shownFile,
+  splitRows,
+  wrapsLines,
+} from '../../model/plans.ts';
 import { askSelLabels, tintsLeftHalf } from '../../ask/selection.ts';
 import { askSelection } from '../../model/askContext.ts';
 import { fileNotes } from '../../model/notes.ts';
@@ -64,7 +74,14 @@ export function FileCode() {
     return { classes, left, notes: noteNodes };
   }, [selection, landed, path, notes, draft]);
   const changedLines = useMemo(() => new Set(file?.changedLines || []), [file]);
-  const items = plan?.items;
+  const { editor, openRemoved } = useLens((state) => ({ editor: isEditor(state), openRemoved: state.openRemoved }));
+  const items = useMemo(
+    () =>
+      editor && plan && path
+        ? changeRows(plan.items, changedLines, path, openRemoved, new Set(marks.notes.keys()))
+        : plan?.items,
+    [editor, plan, path, changedLines, openRemoved, marks],
+  );
   const pairs = useMemo(
     () => (split && items ? splitRows(items, file, changedLines) : null),
     [split, items, file, changedLines],
@@ -72,7 +89,7 @@ export function FileCode() {
   // stable per file: a new callback would run again on every render and reset the scroll
   const restoreScroll = useCallback((body: HTMLDivElement | null) => restoreFileScroll(body, path), [path]);
 
-  if (!file || !plan) {
+  if (!file || !plan || !items) {
     return (
       <div className='empty'>
         {fileCount > 0
@@ -109,7 +126,7 @@ export function FileCode() {
         )
       }
       ruler={
-        <OverviewRuler path={file.file} items={plan.items} changedLines={changedLines} flagged={notes!.flagged} thumb />
+        <OverviewRuler path={file.file} items={items} changedLines={changedLines} flagged={notes!.flagged} thumb />
       }
       bodyRef={restoreScroll}
       onBodyScroll={(event) => saveFileScroll(event.currentTarget, file.file)}
@@ -138,13 +155,14 @@ export function FileCode() {
         ) : (
           <CodeRows
             path={file.file}
-            items={plan.items}
+            items={items}
             lines={lines}
             changedLines={changedLines}
             removed={removed}
             replaced={replaced}
             gutter={gutter}
             marks={marks}
+            plainLines={editor ? codeLines(file, false, false).lines : undefined}
           />
         )}
         {pairs && !wraps && <SplitScrollbars />}

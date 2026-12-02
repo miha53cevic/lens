@@ -3,12 +3,52 @@
 
 import { memo } from 'react';
 import clsx from 'clsx';
-import { expandGap } from '../../actions/folds.ts';
+import { expandGap, toggleChange } from '../../actions/folds.ts';
 import { ChevronsUpDown } from 'lucide-react';
+import type { Change } from '../../rows.ts';
 import { plural } from '../../../cli-app/text.ts';
 import { tipAttrs } from '../../../ui/Tip.tsx';
 
-interface LineRowProps {
+const CHANGE_LABELS = { added: 'Added lines', replaced: 'Replaced lines', removed: 'Removed lines' };
+
+interface GutterBarProps {
+  path: string;
+  kind: Change['kind'];
+  /** The change's key; '' when there's nothing to open or close: a plain mark */
+  changeKey: string;
+  open: boolean;
+  /** A closed removal, on the edge of the line beside it */
+  edge?: 'above' | 'below';
+}
+
+/** Editor layout: a change in the gutter. A click shows the lines it removed, and again puts them away. */
+function GutterBar({ path, kind, changeKey, open, edge }: GutterBarProps) {
+  const className = clsx('gutter-bar', kind, edge);
+  if (!changeKey) return <span data-part='gutter-bar' className={className} />;
+  return (
+    <button
+      data-part='gutter-bar'
+      className={className}
+      aria-expanded={open}
+      aria-label={CHANGE_LABELS[kind]}
+      onClick={() => toggleChange(path, changeKey, !open)}
+    />
+  );
+}
+
+/** The Editor layout's props of a row: its change in pieces, so a row re-renders only when they change. */
+interface EditorRowProps {
+  path?: string;
+  editor?: boolean;
+  changeKind?: Change['kind'];
+  changeKey?: string;
+}
+
+interface LineRowProps extends EditorRowProps {
+  changeOpen?: boolean;
+  /** The closed removal on its upper or lower edge */
+  aboveKey?: string;
+  belowKey?: string;
   line: number;
   /** The number shown, when it isn't `line`: side by side, an unchanged line's old-side number */
   num?: number;
@@ -21,17 +61,36 @@ interface LineRowProps {
   extraClass?: string;
 }
 
-export const LineRow = memo(function LineRow({ line, num, html, changed, replaced, gutter, extraClass }: LineRowProps) {
+export const LineRow = memo(function LineRow({
+  line,
+  num,
+  html,
+  changed,
+  replaced,
+  gutter,
+  extraClass,
+  path = '',
+  editor,
+  changeKind,
+  changeKey = '',
+  changeOpen = false,
+  aboveKey,
+  belowKey,
+}: LineRowProps) {
   return (
     <div className={clsx('row', changed && 'changed', changed && replaced && 'replaced', extraClass)} data-line={line}>
       <span className='num'>{String(num ?? line).padStart(gutter)}</span>
-      <span className={clsx('mark', changed && 'changed')} />
+      <span className={clsx('mark', editor ? 'editor' : changed && 'changed')}>
+        {changeKind && <GutterBar path={path} kind={changeKind} changeKey={changeKey} open={changeOpen} />}
+        {aboveKey && <GutterBar path={path} kind='removed' changeKey={aboveKey} open={false} edge='above' />}
+        {belowKey && <GutterBar path={path} kind='removed' changeKey={belowKey} open={false} edge='below' />}
+      </span>
       <span dangerouslySetInnerHTML={{ __html: html || ' ' }} />
     </div>
   );
 });
 
-interface RemovedLineRowProps {
+interface RemovedLineRowProps extends EditorRowProps {
   /** The highlighted line, as HTML (word diff's marks in it) */
   html: string;
   /** Its old-side line: cites and the Ask rail point at it */
@@ -51,11 +110,17 @@ export const RemovedLineRow = memo(function RemovedLineRow({
   replaced,
   gutter,
   extraClass,
+  path = '',
+  editor,
+  changeKind,
+  changeKey = '',
 }: RemovedLineRowProps) {
   return (
     <div className={clsx('row removed', replaced && 'replaced', extraClass)} data-old={oldLine}>
       <span className='num'>{(numbered ? String(oldLine) : '−').padStart(gutter)}</span>
-      <span className='mark' />
+      <span className={clsx('mark', editor && 'editor')}>
+        {changeKind && <GutterBar path={path} kind={changeKind} changeKey={changeKey} open />}
+      </span>
       <span dangerouslySetInnerHTML={{ __html: html || ' ' }} />
     </div>
   );

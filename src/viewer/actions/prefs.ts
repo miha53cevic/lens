@@ -10,6 +10,7 @@ import { type Unit, unitViewKey } from '../model/signals.ts';
 import { fileProgress, type Progress, unitProgress } from '../model/progress.ts';
 import { toggledMark } from '../model/viewed.ts';
 import { currentUnit } from '../model/summaryList.ts';
+import { type Layout, layoutOf } from '../model/plans.ts';
 import { visibleActive } from './tabs.ts';
 import { saveMark } from './marks.ts';
 import { saveView } from './viewSettings.ts';
@@ -38,7 +39,7 @@ export function setNavWidth(width: number): void {
   void saveView({ navWidth: width });
 }
 
-// The view settings: hunks only, full units, removed lines, word diff, ignore whitespace, side by side, wrap lines, hide tests, the fold level.
+// The view settings: hunks only, full units, removed lines, word diff, ignore whitespace, side by side, the layout, wrap lines, hide tests, the fold level.
 
 export function setHunksOnly(on: boolean): void {
   update({ hunksOnly: on, expandedGaps: new Set() }); // toggling starts fresh — no stale expansions
@@ -75,6 +76,25 @@ export function setIgnoreWhitespace(on: boolean): void {
 export function setSideBySide(on: boolean): void {
   update({ sideBySide: on });
   void saveView({ sideBySide: on });
+}
+
+export function setLayout(layout: Layout): void {
+  const change = layout === 'editor' ? { inEditor: true } : { inEditor: false, sideBySide: layout === 'split' };
+  update(change);
+  void saveView(change);
+}
+
+const LAYOUTS: Layout[] = ['split', 'unified', 'editor'];
+
+export function nextLayout(): void {
+  setLayout(LAYOUTS[(LAYOUTS.indexOf(layoutOf(getState())) + 1) % LAYOUTS.length]);
+}
+
+/** Experimental: the Editor layout is offered. Turned on it is also picked; off, the layout before it is back. */
+export function setEditorLayout(on: boolean): void {
+  const change = { editorLayout: on, inEditor: on };
+  update(change);
+  void saveView(change);
 }
 
 export function setWrapLines(on: boolean): void {

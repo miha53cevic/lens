@@ -47,6 +47,61 @@
     color: var(--del);
   }
 
+  /* Editor layout: the sign's slot holds the change's bar; a closed removal, with no line of its own, is a
+     triangle on the edge it was at. The slot's whole width takes the click */
+  .mark.editor {
+    position: relative;
+    align-self: stretch;
+  }
+  .row.changed > .mark.editor::before {
+    content: none;
+  }
+  .gutter-bar {
+    --bar: var(--add);
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-1));
+  }
+  .gutter-bar.replaced {
+    --bar: var(--mod);
+  }
+  .gutter-bar.removed {
+    --bar: var(--del);
+  }
+  .gutter-bar::before {
+    position: absolute;
+    inset: 0 auto 0 var(--space-1);
+    width: 3px;
+    background: var(--bar);
+    content: '';
+    transition: width var(--motion);
+  }
+  button.gutter-bar {
+    cursor: pointer;
+  }
+  button.gutter-bar:hover::before {
+    width: 6px;
+  }
+  /* half over the neighboring row, whose own slot would take its click */
+  .gutter-bar.above,
+  .gutter-bar.below {
+    z-index: var(--z-sticky);
+    height: var(--space-3);
+  }
+  .gutter-bar.above {
+    inset-block: calc(-0.5 * var(--space-3)) auto;
+  }
+  .gutter-bar.below {
+    inset-block: auto calc(-0.5 * var(--space-3));
+  }
+  .gutter-bar:is(.above, .below)::before {
+    inset-block: 1px;
+    width: 7px;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  button.gutter-bar:is(.above, .below):hover::before {
+    width: 10px;
+  }
+
   /* a change as VS Code stacks it: the line color under the row, the text color over a whole added or
      removed line, or, on a replaced line, only over its changed words */
   .row.changed {

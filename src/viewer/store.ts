@@ -110,6 +110,12 @@ export interface LensState {
   ignoreWhitespace: boolean;
   /** Diffs show old and new side by side (isSplit in model/plans.ts: a diff only) */
   sideBySide: boolean;
+  /** Experimental: the Editor layout is offered (Settings → Experimental) */
+  editorLayout: boolean;
+  /** The Editor layout is picked (isEditor in model/plans.ts: only while it's offered) */
+  inEditor: boolean;
+  /** Editor layout: the removed lines (rowKey in rows.ts) whose change is open */
+  openRemoved: ReadonlySet<string>;
   /** Long lines wrap; null until the reader sets it, when they wrap side by side only (wrapsLines in model/plans.ts) */
   wrapLines: boolean | null;
   /** Where Open in editor sends a file; null: nowhere, and nothing offers it */
@@ -240,6 +246,8 @@ function viewState(
   | 'wordDiff'
   | 'ignoreWhitespace'
   | 'sideBySide'
+  | 'editorLayout'
+  | 'inEditor'
   | 'wrapLines'
   | 'editor'
   | 'navCollapsed'
@@ -254,6 +262,8 @@ function viewState(
     wordDiff: view.wordDiff ?? state.wordDiff,
     ignoreWhitespace: view.ignoreWhitespace ?? state.ignoreWhitespace,
     sideBySide: view.sideBySide ?? state.sideBySide,
+    editorLayout: view.editorLayout ?? state.editorLayout,
+    inEditor: view.inEditor ?? state.inEditor,
     wrapLines: view.wrapLines ?? state.wrapLines,
     editor: view.editor === undefined ? state.editor : view.editor,
     navCollapsed: view.navCollapsed ?? state.navCollapsed,
@@ -291,6 +301,9 @@ const defaultState: LensState = {
   wordDiff: true,
   ignoreWhitespace: false,
   sideBySide: true,
+  editorLayout: false,
+  inEditor: false,
+  openRemoved: new Set(),
   wrapLines: null,
   editor: null,
   codeSize: loadCodeSize(),

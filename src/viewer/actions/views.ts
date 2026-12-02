@@ -4,6 +4,7 @@ import type { StampResponse } from '../../cli-app/api/contract.ts';
 import { commit, getState, type LensState, toggled, update, type View } from '../store.ts';
 import { flashRow } from '../shared.ts';
 import { fileSpans } from '../rows.ts';
+import { showsHunksOnly } from '../model/plans.ts';
 import { revealIfTest, visibleActive, withTab } from './tabs.ts';
 import { openFoldAround } from './folds.ts';
 import { revealInTree } from './tree.ts';
@@ -129,7 +130,7 @@ export function jumpToLine(
         ? state.tabs.map((tab) => (tab.index === state.active ? { ...tab, pinned: true } : tab))
         : state.tabs;
     const file = state.data.files[fileIndex];
-    const gap = fileSpans(file, state.hunksOnly, state.expandedGaps).find(
+    const gap = fileSpans(file, showsHunksOnly(state), state.expandedGaps).find(
       (span) => span.gap !== undefined && line >= span.start && line <= span.end,
     );
     return {

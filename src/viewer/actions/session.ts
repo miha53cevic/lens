@@ -102,6 +102,7 @@ export function refresh(theme = getState().data.theme): Promise<boolean> {
         tabs,
         active,
         expandedGaps: new Set(), // keyed by line numbers, which an edit moves
+        openRemoved: new Set(),
         foldOverrides: new Map(),
         // the summary went away (e.g. a refresh in path mode): back to the code
         view: data.summary ? state.view : 'code',

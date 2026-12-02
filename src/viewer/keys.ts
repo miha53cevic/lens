@@ -1,12 +1,12 @@
 // lens viewer: keyboard shortcuts (listed in the ? help, KEY_GROUPS in components/KeysDialog/const.ts).
 
 import { getState } from './store.ts';
-import { activeFile, wrapsLines } from './model/plans.ts';
+import { activeFile, isEditor, wrapsLines } from './model/plans.ts';
 import { currentUnit } from './model/summaryList.ts';
 import { treeModel } from './model/tree.ts';
 import { isBusy } from './model/status.ts';
 import { closeTab, pinTab, stepFile } from './actions/tabs.ts';
-import { collapseAll, expandAll } from './actions/folds.ts';
+import { collapseAll, expandAll, toggleAllChanges } from './actions/folds.ts';
 import { openKeys, openSearch, openSettings } from './actions/dialogs.ts';
 import { openUnitInCode, showOverview, stepSummary } from './actions/summary.ts';
 import { refresh } from './actions/session.ts';
@@ -15,6 +15,7 @@ import {
   setHunksOnly,
   setShowRemoved,
   setIgnoreWhitespace,
+  nextLayout,
   setSideBySide,
   setWrapLines,
   setWordDiff,
@@ -129,7 +130,8 @@ export function onKeyDown(event: KeyboardEvent): void {
       if (diffMode) setHunksOnly(!state.hunksOnly);
       break;
     case 'x':
-      if (diffMode) setShowRemoved(!state.showRemoved);
+      if (isEditor(state)) toggleAllChanges();
+      else if (diffMode) setShowRemoved(!state.showRemoved);
       break;
     case 'd':
       if (diffMode) setWordDiff(!state.wordDiff);
@@ -138,7 +140,8 @@ export function onKeyDown(event: KeyboardEvent): void {
       if (diffMode) setIgnoreWhitespace(!state.ignoreWhitespace);
       break;
     case 'l':
-      if (diffMode) setSideBySide(!state.sideBySide);
+      if (diffMode && state.editorLayout) nextLayout();
+      else if (diffMode) setSideBySide(!state.sideBySide);
       break;
     case 'E':
       if (state.editor) void openInEditor();

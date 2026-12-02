@@ -55,7 +55,10 @@ export function rulerTicks(
       switch (item.kind) {
         case 'line': {
           const label = 'N' + item.line;
+          // the Editor layout's closed removals have no row: they tick at the line they're marked on
+          if (item.above) mark('del', item.above.label, at);
           if (changedLines.has(item.line)) mark('add', label, at);
+          if (item.below) mark('del', item.below.label, at);
           const concern = flagged.get(label);
           if (concern) mark(concern, label, at);
           break;

@@ -1032,3 +1032,104 @@ pageTest('a search hit far along its line scrolls the halves sideways to it (sid
     Element.prototype.getBoundingClientRect = elementRect;
   }
 });
+
+const bars = (root = '#code') => $$(root + ' [data-part="gutter-bar"]');
+const barButtons = (root = '#code') => $$(root + ' button[data-part="gutter-bar"]');
+const removedRows = (root = '#code') => $$(root + ' .row.removed').map((row) => row.dataset.old);
+
+pageTest(
+  'the Editor layout is experimental: off, nothing of it is there, even picked',
+  async (page) => {
+    assert.equal($('#editor-layout').getAttribute('aria-checked'), 'false');
+    assert.equal($$('#layout').length, 0);
+    assert.equal(bars().length, 0);
+    await key('l');
+    assert.deepEqual(postedView(page).at(-1), { sideBySide: true }, 'l is the side by side switch');
+    await key('l');
+  },
+  { inEditor: true },
+);
+
+pageTest(
+  'Settings → Experimental offers the Editor layout and goes to it; off, the layout before is back',
+  async (page) => {
+    const before = rows();
+    await click($('#editor-layout'));
+    assert.deepEqual(postedView(page).at(-1), { editorLayout: true, inEditor: true });
+    assert.equal($('#layout [aria-checked="true"]').textContent, 'Editor');
+    assert.equal($$('#side-by-side').length, 0, 'the picker stands in for the switch');
+    assert.ok(($('#hunks-only') as HTMLButtonElement).disabled);
+    assert.ok(($('#show-removed') as HTMLButtonElement).disabled);
+    assert.ok(!rows().includes('⋯'), 'the whole file');
+    await key('l');
+    assert.ok($$('#code .srow').length > 0, 'l: side by side');
+    assert.deepEqual(postedView(page).at(-1), { inEditor: false, sideBySide: true });
+    await key('l');
+    assert.deepEqual(rows(), before, 'l: unified');
+    await key('l');
+    assert.ok(bars().length > 0, 'l: Editor');
+    await click($('#editor-layout'));
+    assert.deepEqual(postedView(page).at(-1), { editorLayout: false, inEditor: false });
+    assert.deepEqual(rows(), before);
+  },
+);
+
+pageTest(
+  'the Editor layout: the file as it is now, a click in the gutter shows what a change removed',
+  async () => {
+    assert.deepEqual(removedRows(), []);
+    assert.equal($$('#code .row.changed').length, 0, 'no tint');
+    assert.equal($$('#code .w-add').length, 0, 'no word marks');
+    // the query was replaced, past the log fold; legacyTotal was removed, marked on the line before it
+    const query = $('#code .row[data-line="10"] button.gutter-bar.replaced');
+    assert.equal(query.getAttribute('aria-expanded'), 'false');
+    assert.ok($('#code .row[data-line="17"] button.gutter-bar.removed.below'));
+    await click(query);
+    assert.deepEqual(removedRows(), ['9']);
+    assert.ok($('#code .row[data-line="10"]').classList.contains('changed'));
+    assert.deepEqual(
+      $$('#code .row[data-line="10"] .w-add').map((word) => word.textContent),
+      ['and deleted = 0'],
+    );
+    await click($('#code .row.removed button.gutter-bar'));
+    assert.deepEqual(removedRows(), [], 'its removed line closes it too');
+    // x: every change, and back
+    await key('x');
+    assert.deepEqual(removedRows(), ['9', '17', '18', '19', '20']);
+    await key('x');
+    assert.deepEqual(removedRows(), []);
+    // a tick of a closed removal opens it
+    const tick = $$('[data-part="code-card"] [data-part="tick"][data-kind="del"]').at(-1)!;
+    assert.equal(tick.dataset.label, 'O17');
+    await click(tick);
+    assert.deepEqual(removedRows(), ['17', '18', '19', '20']);
+    assert.ok($('#code .row[data-old="17"]').classList.contains('landed'));
+  },
+  { editorLayout: true, inEditor: true },
+);
+
+pageTest(
+  'the Editor layout: added lines are only marked',
+  async () => {
+    await click($$('#tree [data-part="file"]').find((row) => row.textContent!.includes('orders.test.ts'))!);
+    assert.ok(bars().length > 0);
+    assert.equal(barButtons().length, 0);
+  },
+  { editorLayout: true, inEditor: true, hideTests: false },
+);
+
+pageTest(
+  "the Editor layout on the Summary tab: a deleted unit's lines show, a change's on a click",
+  async () => {
+    const unitCode = '[data-part="unit-code"]';
+    await key('v');
+    await key('j');
+    assert.deepEqual(removedRows(unitCode), []);
+    await click($(unitCode + ' .row[data-line="10"] button.gutter-bar'));
+    assert.deepEqual(removedRows(unitCode), ['9']);
+    await key('j');
+    assert.deepEqual(removedRows(unitCode), ['17', '18', '19', '20']);
+    assert.equal(barButtons(unitCode).length, 0, 'nothing to close them to');
+  },
+  { editorLayout: true, inEditor: true },
+);

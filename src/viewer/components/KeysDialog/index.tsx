@@ -58,12 +58,13 @@ function Group({ group, here }: { group: KeyGroup; here: boolean }) {
  * words or by a key itself.
  */
 export function KeysDialog() {
-  const { view, hasSummary } = useLens((state) => ({
+  const { view, hasSummary, editorLayout } = useLens((state) => ({
     view: state.view,
     hasSummary: !!state.data.summary,
+    editorLayout: state.editorLayout,
   }));
   const [query, setQuery] = useState('');
-  const { groups, here } = keysShown(KEY_GROUPS, { view, hasSummary, query });
+  const { groups, here } = keysShown(KEY_GROUPS, { view, hasSummary, editorLayout, query });
 
   return (
     <dialog id='keys-modal' tabIndex={-1} className={cn(DIALOG, LARGE_DIALOG)} onClose={() => setQuery('')}>

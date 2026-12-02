@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { useLens, type SettingsPage } from '../../store.ts';
 import { treeModel } from '../../model/tree.ts';
 import {
+  setEditorLayout,
   setFullUnits,
   setHideTests,
   setHunksOnly,
   setIgnoreWhitespace,
+  setLayout,
   setShowRemoved,
   setSideBySide,
   setWrapLines,
@@ -27,7 +29,7 @@ import { setTimings } from '../../actions/timings.ts';
 import { CODE_SIZE_DEFAULT, CODE_SIZES } from '../../codeSize.ts';
 import { UI_ZOOM_DEFAULT, UI_ZOOMS } from '../../../cli-app/zoom.ts';
 import { isDiffMode } from '../../shared.ts';
-import { isSplit, wrapsLines } from '../../model/plans.ts';
+import { isEditor, isSplit, layoutOf, wrapsLines } from '../../model/plans.ts';
 import { CODE_FONT_MAX, codeFontHint } from '../../codeFont.ts';
 import { Field } from '../../../ui/Field.tsx';
 import { Kbd } from '../../../ui/Kbd.tsx';
@@ -58,6 +60,9 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     wordDiff: state.wordDiff,
     ignoreWhitespace: state.ignoreWhitespace,
     split: isSplit(state),
+    editorLayout: state.editorLayout,
+    inEditor: isEditor(state),
+    layout: layoutOf(state),
     wraps: wrapsLines(state),
     hideTests: state.hideTests,
     codeSize: state.codeSize,
@@ -177,23 +182,43 @@ export function ViewPages({ page }: { page: SettingsPage }) {
             'Diff',
             <>
               {view.diffMode && (
-                <SettingRow label='Hunks only' htmlFor='hunks-only' hint='only the changed lines and a few around them'>
+                <SettingRow
+                  label='Hunks only'
+                  htmlFor='hunks-only'
+                  hint={
+                    view.inEditor
+                      ? 'the Editor layout shows the whole file'
+                      : 'only the changed lines and a few around them'
+                  }
+                  disabled={view.inEditor}
+                >
                   <Kbd combo='h' />
-                  <Switch id='hunks-only' checked={view.hunksOnly} onChange={setHunksOnly} />
+                  <Switch
+                    id='hunks-only'
+                    disabled={view.inEditor}
+                    checked={view.hunksOnly && !view.inEditor}
+                    onChange={setHunksOnly}
+                  />
                 </SettingRow>
               )}
               {view.diffMode && (
                 <SettingRow
                   label='Removed lines'
                   htmlFor='show-removed'
-                  hint={view.split ? 'always shown side by side' : undefined}
-                  disabled={view.split}
+                  hint={
+                    view.split
+                      ? 'always shown side by side'
+                      : view.inEditor
+                        ? 'Editor: click a change in the gutter, or x for all'
+                        : undefined
+                  }
+                  disabled={view.split || view.inEditor}
                 >
                   <Kbd combo='x' />
                   <Switch
                     id='show-removed'
-                    disabled={view.split}
-                    checked={view.showRemoved || view.split}
+                    disabled={view.split || view.inEditor}
+                    checked={view.split || (view.showRemoved && !view.inEditor)}
                     onChange={setShowRemoved}
                   />
                 </SettingRow>
@@ -214,7 +239,23 @@ export function ViewPages({ page }: { page: SettingsPage }) {
                   <Switch id='ignore-whitespace' checked={view.ignoreWhitespace} onChange={setIgnoreWhitespace} />
                 </SettingRow>
               )}
-              {view.diffMode && (
+              {view.diffMode && view.editorLayout && (
+                <SettingRow label='Layout'>
+                  <Kbd combo='l' />
+                  <Segmented
+                    id='layout'
+                    label='layout'
+                    options={[
+                      { value: 'split', label: 'Side by side' },
+                      { value: 'unified', label: 'Unified' },
+                      { value: 'editor', label: 'Editor' },
+                    ]}
+                    value={view.layout}
+                    onChange={setLayout}
+                  />
+                </SettingRow>
+              )}
+              {view.diffMode && !view.editorLayout && (
                 <SettingRow
                   label='Side by side'
                   htmlFor='side-by-side'
@@ -287,6 +328,13 @@ export function ViewPages({ page }: { page: SettingsPage }) {
               hint="the summary writes each flow as pseudocode, before and now, on the flow's own page"
             >
               <Switch id='pseudocode' checked={view.pseudocode} onChange={setPseudocode} />
+            </SettingRow>
+            <SettingRow
+              label='Editor layout'
+              htmlFor='editor-layout'
+              hint='a third diff editor layout: the file as it is now, its changes in the gutter, the old lines on a click'
+            >
+              <Switch id='editor-layout' checked={view.editorLayout} onChange={setEditorLayout} />
             </SettingRow>
             <SettingRow label='Agent' htmlFor='agent' hint='lens runs it itself, or yours runs the skills'>
               <Select

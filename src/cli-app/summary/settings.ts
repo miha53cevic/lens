@@ -34,6 +34,8 @@ const VIEW_SWITCHES = [
   'wordDiff',
   'ignoreWhitespace',
   'sideBySide',
+  'editorLayout',
+  'inEditor',
   'wrapLines',
   'navCollapsed',
   'askOpen',

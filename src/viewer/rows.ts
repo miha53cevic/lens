@@ -22,9 +22,20 @@ export interface RemovedLine {
   old: number;
 }
 
+/** Editor layout: a run of removed lines and the changed lines in their place, one bar in the gutter. */
+export interface Change {
+  kind: 'added' | 'replaced' | 'removed';
+  /** Its removed lines (rowKey), joined by newlines; '' for an added one, which has nothing to open */
+  key: string;
+  open: boolean;
+  /** Its first row: "O5" a removed line, "N12" a new one */
+  label: string;
+}
+
 export type CodeItem =
-  | { kind: 'line'; line: number }
-  | { kind: 'removed'; text: string; old: number }
+  /** Editor layout: `change` is the change it's in; `above` / `below` the closed removal at its edge */
+  | { kind: 'line'; line: number; change?: Change; above?: Change; below?: Change }
+  | { kind: 'removed'; text: string; old: number; change?: Change }
   /** body: the region's lines, with the removed lines anchored inside it */
   | { kind: 'region'; region: FoldRegion; body: CodeItem[] }
   /** hidden unchanged lines, shown on click */
@@ -339,4 +350,111 @@ export function oldLineNumbers(file: FileFoldModel): number[] {
     old.push(changed.has(line) ? 0 : ++oldLine);
   }
   return old;
+}
+
+// The Editor layout: the same plan as the file reads now, its changes marked in the gutter.
+
+/** A removed line's key in openRemoved. */
+export function rowKey(path: string, label: string): string {
+  return path + '|' + label;
+}
+
+/** The plan's rows in order, its folds' rows among them, in stretches with nothing hidden in between. */
+function stretches(items: CodeItem[]): { row: CodeItem; body: CodeItem[] }[][] {
+  const found: { row: CodeItem; body: CodeItem[] }[][] = [[]];
+  const walk = (body: CodeItem[]) => {
+    for (const item of body) {
+      if (item.kind === 'region') walk(item.body);
+      else if (item.kind === 'line' || item.kind === 'removed') found[found.length - 1].push({ row: item, body });
+      else found.push([]);
+    }
+  };
+  walk(items);
+  return found;
+}
+
+/**
+ * The Editor layout's rows: a plan (one that has its removed lines) with each change on its lines, and
+ * its removed lines only while it's open. Changes are found before the folds, so one that a fold's
+ * edge cuts through is still one. `noted`: labels with a note, whose removed lines always show, as do
+ * those with no line to hang a mark on (a deleted unit's).
+ */
+export function changeRows(
+  items: CodeItem[],
+  changed: ReadonlySet<number>,
+  path: string,
+  openRemoved: ReadonlySet<string>,
+  noted: ReadonlySet<string>,
+): CodeItem[] {
+  const changes = new Map<CodeItem, Change>();
+  const above = new Map<CodeItem, Change>();
+  const below = new Map<CodeItem, Change>();
+  const hidden = new Set<CodeItem>();
+  for (const stretch of stretches(items)) {
+    let index = 0;
+    while (index < stretch.length) {
+      const start = index;
+      const removed: string[] = [];
+      for (let row = stretch[index]?.row; row?.kind === 'removed'; row = stretch[++index]?.row)
+        removed.push('O' + row.old);
+      const removedEnd = index;
+      for (let row = stretch[index]?.row; row?.kind === 'line' && changed.has(row.line); row = stretch[++index]?.row);
+      if (index === start) {
+        index++;
+        continue;
+      }
+      const first = stretch[start].row;
+      const keys = removed.map((label) => rowKey(path, label));
+      const change: Change = {
+        kind: removed.length === 0 ? 'added' : index > removedEnd ? 'replaced' : 'removed',
+        key: keys.join('\n'),
+        open: keys.some((key) => openRemoved.has(key)),
+        label: removed[0] ?? (first.kind === 'line' ? 'N' + first.line : ''),
+      };
+      // a removal's mark: on the line before or after it, rather one outside a fold the removal isn't in
+      const before = stretch[start - 1];
+      const after = stretch[index];
+      const onAfter = !before || (before.body !== stretch[start].body && after?.body === stretch[start].body);
+      const host = onAfter ? after : before;
+      const shown = removed.some((label) => noted.has(label)) || (change.kind === 'removed' && !host);
+      for (const { row } of stretch.slice(start, index)) {
+        // always shown: plain removed and changed rows, with no bar to close them
+        if (shown) change.open = true;
+        changes.set(row, shown ? { ...change, key: '' } : change);
+        if (row.kind === 'removed' && !change.open) hidden.add(row);
+      }
+      if (change.kind === 'removed' && !change.open && host) (onAfter ? above : below).set(host.row, change);
+    }
+  }
+  const rebuild = (body: CodeItem[]): CodeItem[] =>
+    body.flatMap((item): CodeItem[] => {
+      switch (item.kind) {
+        case 'line':
+          return [{ ...item, change: changes.get(item), above: above.get(item), below: below.get(item) }];
+        case 'removed':
+          return hidden.has(item) ? [] : [{ ...item, change: changes.get(item) }];
+        case 'region':
+          return [{ ...item, body: rebuild(item.body) }];
+        case 'context':
+          return [{ ...item, body: changeRows(item.body, changed, path, openRemoved, noted) }];
+        default:
+          return [item];
+      }
+    });
+  return rebuild(items);
+}
+
+/** The changes in the Editor layout's rows that open and close. */
+export function closableChanges(items: CodeItem[]): Change[] {
+  const found = new Map<string, Change>();
+  const add = (change: Change | undefined) => change?.key && found.set(change.key, change);
+  const walk = (body: CodeItem[]) => {
+    for (const item of body) {
+      if (item.kind === 'region' || item.kind === 'context') walk(item.body);
+      else if (item.kind === 'removed') add(item.change);
+      else if (item.kind === 'line') [item.change, item.above, item.below].forEach(add);
+    }
+  };
+  walk(items);
+  return [...found.values()];
 }

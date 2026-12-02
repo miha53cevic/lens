@@ -29,5 +29,7 @@ export interface RowContext {
   replaced?: { lines: ReadonlySet<number>; old: ReadonlySet<number> };
   /** The line-number column's width */
   gutter: number;
+  /** Editor layout (its items are changeRows'): the lines without word marks, for closed changes */
+  plainLines?: string[];
   marks?: RowMarks;
 }

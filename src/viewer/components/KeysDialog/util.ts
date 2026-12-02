@@ -24,7 +24,7 @@ function matches(row: KeyHelp, group: KeyGroup, query: string): boolean {
  */
 export function keysShown(
   all: KeyGroup[],
-  { view, hasSummary, query }: { view: View; hasSummary: boolean; query: string },
+  { view, hasSummary, editorLayout, query }: { view: View; hasSummary: boolean; editorLayout: boolean; query: string },
 ): KeysShown {
   const present = all.filter((group) => group.scope !== 'summary' || hasSummary);
   const here = present.find((group) => group.scope === view)?.id ?? null;
@@ -33,7 +33,9 @@ export function keysShown(
   const groups = ordered
     .map((group) => ({
       ...group,
-      keys: group.keys.filter((row) => matches(row, group, wanted)),
+      keys: group.keys
+        .map((row) => (editorLayout ? { ...row, ...row.withEditor } : row))
+        .filter((row) => matches(row, group, wanted)),
     }))
     .filter((group) => group.keys.length > 0);
   return { groups, here };

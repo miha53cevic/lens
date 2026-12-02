@@ -5,6 +5,7 @@ import type { CodeItem } from '../rows.ts';
 import { useLens } from '../store.ts';
 import { isRegionOpen, isSplit } from '../model/plans.ts';
 import { rulerTicks, type RegionShows } from '../model/ruler.ts';
+import { openRemovedRow } from '../actions/folds.ts';
 import { landOn } from '../actions/views.ts';
 
 interface OverviewRulerProps {
@@ -48,6 +49,7 @@ export function OverviewRuler({ path, items, changedLines, flagged, thumb }: Ove
   if (split || (ticks.length === 0 && !thumb)) return null;
 
   const jump = (event: MouseEvent<HTMLElement>, label: string) => {
+    openRemovedRow(path, label);
     const line = label.slice(1);
     const selector = label.startsWith('N') ? '.row[data-line="' + line + '"]' : '.row[data-old="' + line + '"]';
     const row = event.currentTarget.closest('[data-part="code-card"]')?.querySelector<HTMLElement>(selector);

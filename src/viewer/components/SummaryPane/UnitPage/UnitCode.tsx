@@ -3,7 +3,8 @@ import { useMemo, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { useLens } from '../../../store.ts';
 import { concernLabel, findingMark, findings, isConcern, type Unit } from '../../../model/signals.ts';
-import { isSplit, showsRemoved, splitRows, unitPlan, wrapsLines } from '../../../model/plans.ts';
+import { changeRows } from '../../../rows.ts';
+import { isEditor, isSplit, showsRemoved, splitRows, unitPlan, wrapsLines } from '../../../model/plans.ts';
 import { askSelLabels, tintsLeftHalf } from '../../../ask/selection.ts';
 import { askSelection } from '../../../model/askContext.ts';
 import { fileNotes } from '../../../model/notes.ts';
@@ -42,6 +43,7 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
       };
     },
   );
+  const { editor, openRemoved } = useLens((state) => ({ editor: isEditor(state), openRemoved: state.openRemoved }));
   const summary = unit.summary;
   const changedLines = useShownChanges(plan);
   const pairs = useMemo(
@@ -94,6 +96,9 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
   const { lines, removed, replaced } = plan.file
     ? codeLines(plan.file, wordDiff, showRemoved)
     : { lines: [], removed: NO_REMOVED, replaced: undefined };
+  const items = editor
+    ? changeRows(plan.items, changedLines, unit.displayFile, openRemoved, new Set(notes.keys()))
+    : plan.items;
   return (
     <div data-part='unit-code' className=''>
       <div
@@ -117,7 +122,8 @@ export function UnitCode({ unit, hoveredCite }: { unit: Unit; hoveredCite: strin
         ) : (
           <CodeRows
             path={unit.displayFile}
-            items={plan.items}
+            items={items}
+            plainLines={editor ? (plan.file ? codeLines(plan.file, false, false).lines : lines) : undefined}
             lines={lines}
             changedLines={changedLines}
             removed={removed}

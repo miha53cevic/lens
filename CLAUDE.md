@@ -77,6 +77,7 @@ src/desktop/   the Electron app: runs the command and shows its viewer
 The Summary tab shows the same code as the Code view, under the agent's summary. A change to how code is shown (folds, fold chips, fold level, expand/collapse, removed lines, hide tests, their keys) works on the Summary tab's unit code in the same change. The one exception: hunks only (a unit is already the code around its change).
 
 - Both views get rows from `src/viewer/rows.ts` (`fileSpans` / `unitSpans` → `planCode`) and render with `CodeRows`, each with its own row marks. `rows.ts` and `wordDiff.ts` have no DOM; `test/viewer.test.ts` tests them.
+- **Editor layout** (experimental, `editorLayout`): `changeRows` draws the same plan as the file is now, a change's removed lines only while it's open (`openRemoved`). Changes are found before the folds. One with a note on a removed line always shows, and a jump to a removed line opens its change first (`openRemovedRow`). `isEditor` is where the code asks whether it is on; the Settings and keys that offer it read the switch.
 - A new control changes state both views read (`openCats`) or gets a Summary branch (`listModel`). Share constants (`HUNK_CONTEXT`).
 - New keys go in `keys.ts` (`SUMMARY_KEYS` for a unit) and in `KEY_GROUPS` (`KeysDialog/const.ts`); `test/rules.test.ts` fails an unlisted one.
 

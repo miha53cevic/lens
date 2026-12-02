@@ -6,7 +6,10 @@ import {
   contextSpans,
   declaredIn,
   hiddenCount,
+  changeRows,
+  closableChanges,
   oldLineNumbers,
+  rowKey,
   oldStretch,
   pairRows,
   planCode,
@@ -175,6 +178,75 @@ test("pairRows: a fold knows the old lines it hides, and a gap its old-side numb
   );
   const gap = hunks.at(-1)!;
   assert.deepEqual(gap.kind === 'gap' && [gap.start, gap.end, gap.oldStart, gap.oldEnd], [14, 20, 15, 21]);
+});
+
+// the Editor layout: "L3+" added, "L3~" replaced, "L3^" / "L3_" a closed removal above / below it, a "!" when open
+function showEditor(items: CodeItem[]): string[] {
+  const signs = { added: '+', replaced: '~', removed: '' };
+  return items.flatMap((item) => {
+    switch (item.kind) {
+      case 'line': {
+        const bar = item.change ? signs[item.change.kind] + (item.change.open ? '!' : '') : '';
+        return ['L' + item.line + bar + (item.above ? '^' : '') + (item.below ? '_' : '')];
+      }
+      case 'region':
+        return ['R[' + showEditor(item.body).join(',') + ']'];
+      case 'context':
+        return [item.side + '[' + showEditor(item.body).join(',') + ']'];
+      default:
+        return show([item]);
+    }
+  });
+}
+const none = new Set<string>();
+const editorPlan = (of: FileFoldModel, regions = of.regions) =>
+  planCode(fileSpans(of, false, none), regions, removedAfter(of.removals!));
+const editorRows = (items: CodeItem[], of: FileFoldModel, open = none, noted = none) =>
+  changeRows(items, new Set(of.changedLines), of.file, open, noted);
+
+test('changeRows: a closed change is its lines with a bar, a removal a mark on the line before it', () => {
+  const rows = editorRows(editorPlan(replaced), replaced);
+  assert.deepEqual(showEditor(rows), ['L1', 'L2', 'L3~', 'L4~', 'L5', 'L6', 'L7+', 'L8_', 'L9']);
+  assert.deepEqual(
+    closableChanges(rows).map((change) => change.kind + ' ' + change.label),
+    ['replaced O3', 'removed O9'],
+    'an added one has nothing to open',
+  );
+});
+
+test('changeRows: any of its removed lines opens a change whole, and a noted one is always shown', () => {
+  const open = editorRows(editorPlan(replaced), replaced, new Set([rowKey('src/b.ts', 'O4')]));
+  assert.deepEqual(showEditor(open).slice(2, 7), ['-3', '-4', '-5', 'L3~!', 'L4~!']);
+  const noted = editorRows(editorPlan(replaced), replaced, none, new Set(['O9']));
+  assert.deepEqual(showEditor(noted).slice(-3), ['L8', '-9', 'L9']);
+  assert.ok(closableChanges(noted).every((change) => change.label !== 'O9'));
+});
+
+test("changeRows: a change a fold's edge cuts through is still one", () => {
+  const region = { startLine: 3, endLine: 3, category: 'logging', score: 0, summary: 'log' };
+  const items = editorPlan(replaced, [region]);
+  assert.deepEqual(showEditor(editorRows(items, replaced)).slice(0, 4), ['L1', 'L2', 'R[L3~]', 'L4~']);
+});
+
+test('changeRows: a removal at the start, the end, beside folds, and with no line at all', () => {
+  const edges: FileFoldModel = {
+    ...replaced,
+    lineCount: 2,
+    changedLines: [],
+    removals: [
+      { afterLine: 0, oldStart: 1, lines: ['first'] },
+      { afterLine: 2, oldStart: 4, lines: ['last'] },
+    ],
+  };
+  assert.deepEqual(showEditor(editorRows(editorPlan(edges), edges)), ['L1^', 'L2_']);
+  // after a fold: on the line below it, in sight, not inside the fold
+  const region = { startLine: 1, endLine: 1, category: 'import', score: 0, summary: 'import' };
+  const past = { ...edges, removals: [{ afterLine: 1, oldStart: 2, lines: ['gone'] }] };
+  assert.deepEqual(showEditor(editorRows(editorPlan(past, [region]), past)), ['R[L1]', 'L2^']);
+  const deleted = planCode([], [], () => [{ text: 'x', old: 1 }]);
+  const rows = changeRows(deleted, none as unknown as Set<number>, 'a.ts', none, none);
+  assert.deepEqual(showEditor(rows), ['-1']);
+  assert.deepEqual(closableChanges(rows), [], 'with nothing to close it to');
 });
 
 test('oldStretch: a fold of new lines only has no old side', () => {

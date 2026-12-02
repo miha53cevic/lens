@@ -1,8 +1,19 @@
-// Folds: one by one, by category (the fold chips), all at once.
+// Folds: one by one, by category (the fold chips), all at once. And the Editor layout's changes, opened the same ways.
 
 import type { FoldRegion } from '../../cli-app/model.ts';
-import { commit, type LensState, toggled, update } from '../store.ts';
-import { activeFile, isRegionOpen, planRegions, regionKey, unitPlan } from '../model/plans.ts';
+import { changeRows, closableChanges, type CodeItem, rowKey } from '../rows.ts';
+import { commit, getState, type LensState, toggled, update } from '../store.ts';
+import {
+  activeFile,
+  filePlan,
+  isEditor,
+  isRegionOpen,
+  planRegions,
+  regionKey,
+  shownFile,
+  unitChanges,
+  unitPlan,
+} from '../model/plans.ts';
 import { currentUnit } from '../model/summaryList.ts';
 import { cssPx } from '../../ui/zoom.ts';
 
@@ -61,6 +72,59 @@ export function openFoldAround(row: HTMLElement, path: string) {
     foldOverrides.set(fold.dataset.cat + '|' + path + ':' + startLine, true);
     return { foldOverrides };
   });
+}
+
+/** Editor layout: a change opens, with the fold around its removed lines, or closes. */
+export function toggleChange(path: string, key: string, open: boolean): void {
+  const keys = key.split('\n');
+  commit((state) => {
+    const openRemoved = new Set(state.openRemoved);
+    for (const each of keys) {
+      if (open) openRemoved.add(each);
+      else openRemoved.delete(each);
+    }
+    return { openRemoved };
+  });
+  if (!open) return;
+  const scope = getState().view === 'code' ? '#code' : '[data-part="unit-code"]';
+  const old = keys[0].slice(keys[0].lastIndexOf('|O') + 2);
+  const row = document.querySelector<HTMLElement>(scope + ' .row[data-old="' + old + '"]');
+  if (row) openFoldAround(row, path);
+}
+
+/** Editor layout: before a jump looks for its row, the change it's removed in opens ("O5"; a line is always there). */
+export function openRemovedRow(path: string, label: string): void {
+  if (label.startsWith('O') && isEditor(getState()))
+    commit((state) => ({ openRemoved: toggled(state.openRemoved, rowKey(path, label), true) }));
+}
+
+/** Editor layout: every change of the code on screen opens; all open already, they close. */
+export function toggleAllChanges(): void {
+  update((state) => {
+    const code = shownCode(state);
+    if (!code) return {};
+    const { items, path, changed } = code;
+    const changes = closableChanges(changeRows(items, new Set(changed), path, state.openRemoved, new Set()));
+    const close = changes.every((change) => change.open);
+    const openRemoved = new Set(state.openRemoved);
+    for (const key of changes.flatMap((change) => change.key.split('\n'))) {
+      if (close) openRemoved.delete(key);
+      else openRemoved.add(key);
+    }
+    return { openRemoved };
+  });
+}
+
+/** The code on screen: the Code view's file, or the open unit's. */
+function shownCode(state: LensState): { items: CodeItem[]; path: string; changed: readonly number[] } | null {
+  if (state.view === 'code') {
+    const file = shownFile(state, activeFile(state));
+    return file && { items: filePlan(state, file).items, path: file.file, changed: file.changedLines || [] };
+  }
+  const unit = currentUnit(state);
+  if (!unit) return null;
+  const plan = unitPlan(state, unit);
+  return { items: plan.items, path: unit.displayFile, changed: unitChanges(plan) };
 }
 
 export function expandGap(gapKey: string): void {
