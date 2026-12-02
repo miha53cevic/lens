@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.16.0](https://github.com/miha53cevic/lens/compare/v0.15.0...v0.16.0) (2026-12-02)
+
+
+### Features
+
+* Check yourself is retired: its setting, config field and questions are gone ([e944af0](https://github.com/miha53cevic/lens/commit/e944af07213326d188ff2ed6d42d5561595dd82e))
+* Editor layout, the file as it is now with its changes in the gutter (experimental) ([5b04c2f](https://github.com/miha53cevic/lens/commit/5b04c2f36dbe6c0144788f37fcab09a0c8988f56))
+* Settings → AI: the agent, out of Experimental, with its model and effort and your instructions ([29ac34b](https://github.com/miha53cevic/lens/commit/29ac34b6239bfe0b718ca166c730112a7b194a9e))
+* the Instructions field in Settings can be resized ([f39fb4f](https://github.com/miha53cevic/lens/commit/f39fb4fa4201714684332507c7c557a373c0fab9))
+* Types and definitions (TypeScript hover and go to definition) is a setting on the Code page, out of Experimental ([149bed7](https://github.com/miha53cevic/lens/commit/149bed7ab5dfc284ce9b7abc3c7b340106bb01d6))
+
+
+### Bug Fixes
+
+* the app reads the CLI's reasons when FORCE_COLOR is set ([d9390a5](https://github.com/miha53cevic/lens/commit/d9390a503e336754a69eb8657e10b1de8b5ce43f))
+
 ## [0.15.0](https://github.com/miha53cevic/lens/compare/v0.14.1...v0.15.0) (2026-11-30)
 
 
