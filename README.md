@@ -16,7 +16,7 @@ questions as you read. lens needs no API key: your agent does the writing.
 
 - **Code**: folds what carries no review signal (imports, comments, guards, logging,
   boilerplate) into one-line pills, so you see where the behavior lives. Diffs read inline or
-  side by side.
+  side by side, and hovering a name can show its type (Settings → Code).
 - **Summary**: your agent walks you through the change one function at a time: what it does,
   what behaves differently, possible bugs, and callers it may break. lens checks every claim
   against the code.
@@ -98,9 +98,10 @@ Add a `.lens.json` to your repository; it merges over [lens's defaults](lens.def
 | `theme` | the starting code theme: `"andromeda-italic"` (the default, [Andromeda](https://github.com/EliverLara/Andromeda) Italic, MIT) or any [Shiki theme](https://shiki.style/themes) |
 | `buildPreviews` | the summary includes UI previews and run-time diagrams (default `true`) |
 | `selfChecks` | the summary includes questions to check yourself (default `false`) |
+| `typescriptLsp` | hovering a name shows its type, ⌘-click or Ctrl-click goes to its definition (default `false`) |
 | `timings` | record how long lens's steps take (default `true`) |
 
-The last three are also switches in Settings, which win over the file. Folding works on
+The last four are also switches in Settings, which win over the file. Folding works on
 TypeScript and JavaScript; other files get diff markers and syntax colors.
 
 ## Development

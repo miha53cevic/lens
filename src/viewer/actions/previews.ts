@@ -1,4 +1,4 @@
-// The reader's switches (Build previews, Check yourself, the agent), and what the preview frames tell the page.
+// The reader's switches (Types and definitions, Build previews, Check yourself, the agent), and what the preview frames tell the page.
 
 import { commit, update } from '../store.ts';
 import { hideLspHover } from './lsp.ts';
@@ -17,14 +17,17 @@ const FRAME_MAX = 900;
 /** The switch: TypeScript on the code (actions/lsp.ts). Turned off, a card that's open goes. */
 export function setTypescriptLsp(on: boolean): Promise<boolean> {
   return tracked(
-    { id: 'typescript-lsp', label: 'Saving TypeScript…', failed: "Couldn't save TypeScript" },
+    { id: 'typescript-lsp', label: 'Saving Types and definitions…', failed: "Couldn't save Types and definitions" },
     async () => {
       await api('POST /api/settings', { body: { typescriptLsp: on } });
       if (!on) hideLspHover();
       update((state) => ({ data: { ...state.data, typescriptLsp: on }, lspStatus: on ? state.lspStatus : null }));
       // the server starts on the stamp's ask: the bar says so now, not at the next poll
       if (on) void check(stampWatcher.id);
-      noteDone(on ? 'TypeScript on' : 'TypeScript off', on ? 'hover a name, or ⌘-click it' : undefined);
+      noteDone(
+        on ? 'Types and definitions on' : 'Types and definitions off',
+        on ? 'hover a name, or ⌘-click it' : undefined,
+      );
     },
   );
 }

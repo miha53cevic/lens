@@ -114,7 +114,7 @@ export function barStatus(state: LensState): Status {
 }
 
 export type NoticeTone = 'warn' | 'accent' | 'live' | 'plain';
-export type NoticeActionId = 'openOverview' | 'openSummary' | 'refresh' | 'openSettings' | 'openFlags';
+export type NoticeActionId = 'openOverview' | 'openSummary' | 'refresh' | 'openSettings' | 'openCodeSettings';
 /** A notice's own icon in place of its dot (components/StatusBar/const.ts draws it) */
 export type NoticeIconId = 'typescript' | 'typescript-busy';
 
@@ -231,7 +231,7 @@ const typescriptServer: NoticeSource = (state) => {
   // known only from the stamp poll, which runs while the switch is on
   const lsp = state.lspStatus;
   if (!state.data.typescriptLsp || !lsp || state.serverGone) return null;
-  const base = { id: 'typescript', action: 'openFlags' as const };
+  const base = { id: 'typescript', action: 'openCodeSettings' as const };
   switch (lsp.state) {
     case 'running':
       return {

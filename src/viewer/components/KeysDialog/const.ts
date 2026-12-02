@@ -32,6 +32,11 @@ export const KEY_GROUPS: KeyGroup[] = [
       { action: 'Search in files', keys: ['⌘P', 'Ctrl P'] },
       { action: 'Go to file', keys: ['⌘⇧P', 'Ctrl ⇧P'] },
       { action: 'Find usages', keys: ['⌥ click'], hint: 'of the clicked name' },
+      {
+        action: 'Go to definition',
+        keys: ['⌘ click', 'Ctrl click'],
+        hint: 'once Types and definitions is on in Settings',
+      },
       { action: 'Next note', keys: ['N'], hint: 'on into the next file or change' },
     ],
   },

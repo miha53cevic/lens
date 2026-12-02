@@ -23,6 +23,7 @@ test('defaults come from lens.defaults.json', () => {
   assert.equal(DEFAULT_CONFIG.callPatterns.length, 2);
   assert.ok(DEFAULT_CONFIG.keepCommentMarkers.includes('TODO'));
   assert.equal(DEFAULT_CONFIG.keepDirective, 'lens:keep');
+  assert.equal(DEFAULT_CONFIG.typescriptLsp, false);
   assert.ok(DEFAULT_CONFIG.exclude.includes('package-lock.json'));
 });
 

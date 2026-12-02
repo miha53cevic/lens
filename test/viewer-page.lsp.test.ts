@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { fireEvent } from '@testing-library/dom';
-import { $, $$, LINE_10, pageTest, payload, settle, status, usePage } from './fixtures/viewerPage.ts';
+import { $, $$, click, LINE_10, pageTest, payload, settle, status, usePage } from './fixtures/viewerPage.ts';
 
 /** The page's polls run now, as when its window gets the focus (poll.ts): the stamp among them */
 async function pollNow() {
@@ -150,6 +150,10 @@ pageTest(
     await pollNow();
     assert.equal(notice()!.textContent, 'No TypeScript 7');
     assert.equal(notice()!.dataset.tone, 'warn');
+    await click(notice()!);
+    assert.ok(($('#settings-modal') as HTMLDialogElement).open, 'the notice opens Settings');
+    assert.equal($('#settings-tab-code').getAttribute('aria-selected'), 'true', 'on the Code page');
+    assert.equal($('[data-page="code"] #typescript-lsp').getAttribute('aria-checked'), 'true', 'where its switch is');
   },
   undefined,
   undefined,

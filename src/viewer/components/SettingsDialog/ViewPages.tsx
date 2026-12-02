@@ -179,6 +179,16 @@ export function ViewPages({ page }: { page: SettingsPage }) {
             </SettingRow>,
           )}
           {group(
+            'TypeScript',
+            <SettingRow
+              label='Types and definitions'
+              htmlFor='typescript-lsp'
+              hint='hover a name to see its type, ⌘-click or Ctrl-click it to go to its definition'
+            >
+              <Switch id='typescript-lsp' checked={view.typescriptLsp} onChange={setTypescriptLsp} />
+            </SettingRow>,
+          )}
+          {group(
             'Diff',
             <>
               {view.diffMode && (
@@ -315,13 +325,6 @@ export function ViewPages({ page }: { page: SettingsPage }) {
         group(
           'Experimental',
           <>
-            <SettingRow
-              label='TypeScript'
-              htmlFor='typescript-lsp'
-              hint="a name's type on hover, ⌘- or Ctrl-click to its definition (TypeScript 7, shipped with lens)"
-            >
-              <Switch id='typescript-lsp' checked={view.typescriptLsp} onChange={setTypescriptLsp} />
-            </SettingRow>
             <SettingRow
               label='Algorithms'
               htmlFor='pseudocode'

@@ -105,7 +105,7 @@ test("what can't be asked about says why, and asks nothing", async () => {
   input = { ...input, typescriptLsp: false };
   const off = await post<LspDefinitionResponse>('/api/lsp/definition', GREET);
   assert.deepEqual(off.places, []);
-  assert.match(off.unavailable!, /TypeScript is off/);
+  assert.match(off.unavailable!, /TypeScript is off: Settings → Code/);
   assert.equal(routes.status(), null, 'nothing to show while off');
 });
 

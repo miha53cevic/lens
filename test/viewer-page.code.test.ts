@@ -640,7 +640,7 @@ pageTest('Settings (,) holds the view settings, a page per section of its rail',
   assert.equal($('#settings-tab-code').getAttribute('aria-selected'), 'true');
   assert.deepEqual(
     $$('[data-page="code"] [data-part="settings-group"] > h3').map((title) => title.textContent),
-    ['Folding', 'Diff'],
+    ['Folding', 'TypeScript', 'Diff'],
   );
   await click($('#hunks-only'));
   assert.equal($('#hunks-only').getAttribute('aria-checked'), 'false');
