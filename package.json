@@ -24,6 +24,7 @@
     "app:dist": "bun --bun electron-forge package",
     "app:zip": "bun run app:dist && bun scripts/zip.ts",
     "app:smoke": "bun scripts/smoke.ts",
+    "release": "bun scripts/release.ts",
     "app:icons": "bun scripts/icons.ts"
   },
   "devDependencies": {
