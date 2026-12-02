@@ -21,7 +21,6 @@ import {
   setAgent,
   setAgentPick,
   setBuildPreviews,
-  setInstructions,
   setPrCli,
   setPseudocode,
   setTypescriptLsp,
@@ -42,9 +41,8 @@ import { EDITOR_IDS, EDITOR_NAMES, isEditorId } from '../../../cli-app/editorIds
 import { setEditor } from '../../actions/editor.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { Switch } from '../../../ui/Switch.tsx';
-import { INSTRUCTIONS_PLACEHOLDER, LEVELS, NO_PICKS } from './const.ts';
-import { INSTRUCTIONS_MAX } from '../../../cli-app/agents/types.ts';
-import { TextArea } from '../../../ui/TextArea.tsx';
+import { LEVELS, NO_PICKS } from './const.ts';
+import { Instructions } from './Instructions.tsx';
 import { PageTitle, SettingRow } from './SettingRow.tsx';
 import { foldLevelHint } from './util.ts';
 
@@ -80,7 +78,6 @@ export function ViewPages({ page }: { page: SettingsPage }) {
     agents: state.data.agents,
     runner: state.data.agents.find(({ id }) => id === state.data.agent) ?? null,
     picks: (state.data.agent && state.data.agentOptions[state.data.agent]) || NO_PICKS,
-    instructions: state.data.instructions,
     prCli: state.data.prCli,
     prClis: state.data.prClis,
     fullUnits: state.fullUnits,
@@ -358,24 +355,7 @@ export function ViewPages({ page }: { page: SettingsPage }) {
               )}
             </>,
           )}
-          {group(
-            'Instructions',
-            // saved on leaving it; a key: text that arrives otherwise (a refresh) replaces what's shown
-            <TextArea
-              key={view.instructions}
-              id='instructions'
-              aria-label='Instructions'
-              className='mt-2'
-              rows={5}
-              maxLength={INSTRUCTIONS_MAX}
-              placeholder={INSTRUCTIONS_PLACEHOLDER}
-              defaultValue={view.instructions}
-              onBlur={(event) => {
-                const typed = event.target.value.trim();
-                if (typed !== view.instructions) void setInstructions(typed);
-              }}
-            />,
-          )}
+          {group('Instructions', <Instructions />)}
         </>,
       )}
       {shown(

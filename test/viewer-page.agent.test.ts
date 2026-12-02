@@ -4,6 +4,7 @@
 
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
+import { fireEvent } from '@testing-library/dom';
 import type { ViewerPayload } from '../src/cli-app/render/web/server.ts';
 import { payload, open, close, settle, key, click, $, $$, pageTest, usePage } from './fixtures/viewerPage.ts';
 
@@ -183,7 +184,8 @@ pageTest('Settings → AI: the agent, its model and effort once lens runs one, a
   await settle();
   assert.equal(posted().length, before, 'left as it was: nothing to save');
   field().focus();
-  field().value = '  Write plainly. ';
+  fireEvent.input(field(), { target: { value: '  Write plainly. ' } });
+  await settle();
   field().blur();
   await settle();
   assert.deepEqual(posted().at(-1), { instructions: 'Write plainly.' });
