@@ -1,8 +1,9 @@
 import clsx from 'clsx';
-import { MessageSquare, RefreshCw, Shapes, Terminal } from 'lucide-react';
+import { CalendarClock, MessageSquare, RefreshCw, Shapes, Terminal } from 'lucide-react';
 import { Button } from '../../../../ui/Button.tsx';
 import { IconButton } from '../../../../ui/IconButton.tsx';
 import { Spinner } from '../../../../ui/Spinner.tsx';
+import { Switch } from '../../../../ui/Switch.tsx';
 import { tipAttrs } from '../../../../ui/Tip.tsx';
 import { useApp } from '../../store.ts';
 import { ROW } from './const.ts';
@@ -19,6 +20,10 @@ export function Setup() {
   const busy = useApp((state) => state.status.kind === 'working');
   const update = useApp((state) => state.update);
   const whatsNew = useApp((state) => state.whatsNew);
+  const daily = useApp((state) => state.dailyUpdateCheck);
+  const checkedAt = useApp((state) => state.updateCheckedAt);
+  // from a checkout or a build with no release, nothing is checked: the switch would do nothing
+  const canCheck = update.kind !== 'source' && update.kind !== 'unsupported';
   return (
     <main
       data-part='setup'
@@ -34,7 +39,23 @@ export function Setup() {
         </div>
         <h2 className='mt-6 mb-2 px-2 eyebrow'>Updates</h2>
         <ul className='m-0 grid list-none gap-3 p-0'>
-          <UpdateRow update={update} version={version} whatsNew={whatsNew} />
+          <UpdateRow update={update} version={version} whatsNew={whatsNew} daily={daily} checkedAt={checkedAt} />
+          {canCheck && (
+            <li className={clsx(ROW, 'border-line')} id='setup-daily-update'>
+              <CalendarClock size={16} />
+              <span className='grid min-w-0 gap-1'>
+                <span className='leading-[1.4] font-semibold'>Auto-check for updates</span>
+                <span className='text-sm leading-[1.55] text-muted'>Checks once a day.</span>
+              </span>
+              <span className='flex items-center self-center'>
+                <Switch
+                  label='Auto-check for updates'
+                  checked={daily}
+                  onChange={(on) => window.lensApp.launcher.setDailyUpdateCheck(on)}
+                />
+              </span>
+            </li>
+          )}
         </ul>
         <h2 className='mt-6 mb-2 px-2 eyebrow'>Agent</h2>
         <ul className='m-0 grid list-none gap-3 p-0'>

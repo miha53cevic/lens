@@ -5,6 +5,7 @@ import { INSTALL_COMMAND } from '../../../shared/release.ts';
 import { Button } from '../../../../ui/Button.tsx';
 import { CopyCommand } from '../../../../ui/CopyCommand.tsx';
 import { Spinner } from '../../../../ui/Spinner.tsx';
+import { ago } from '../Start/util.ts';
 import { ROW } from './const.ts';
 import { ReleaseNotes } from './ReleaseNotes.tsx';
 
@@ -12,18 +13,22 @@ import { ReleaseNotes } from './ReleaseNotes.tsx';
 const percent = (progress: number | null) => (progress === null ? '' : ' ' + Math.round(progress * 100) + '%');
 
 /**
- * The app's own update (main/update.ts). Nothing is checked until the reader asks; a newer release
- * takes the accent on its edge, shows its notes, and its button downloads it and restarts the app.
- * Otherwise the row has this version's notes, folded.
+ * The app's own update (main/update.ts). Checked once a day (unless Auto-check is off) and when the
+ * reader asks; a newer release takes the accent on its edge, shows its notes, and its button downloads
+ * it and restarts the app. Otherwise the row has this version's notes, folded.
  */
 export function UpdateRow({
   update,
   version,
   whatsNew,
+  daily,
+  checkedAt,
 }: {
   update: UpdateState;
   version: string;
   whatsNew: LauncherState['whatsNew'];
+  daily: boolean;
+  checkedAt: number | null;
 }) {
   const { launcher } = window.lensApp;
   const offered = update.kind === 'available';
@@ -57,7 +62,8 @@ export function UpdateRow({
           ) : update.kind === 'unsupported' ? (
             "This build doesn't update itself: releases carry only the Apple silicon Mac app."
           ) : update.kind === 'current' ? (
-            `lens ${version} is the latest release.`
+            `lens ${version} is the latest release.` +
+            (checkedAt === null ? '' : ` Checked ${ago(checkedAt, Date.now())}.`)
           ) : update.kind === 'available' && !update.canApply ? (
             <>
               The app can't write to <code>{update.folder}</code>. Run this in a terminal to update it:
@@ -66,6 +72,8 @@ export function UpdateRow({
             'lens restarts and reopens your tabs as they were. An agent running in a review stops.'
           ) : update.kind === 'failed' ? (
             <span className='text-danger'>{update.detail}</span>
+          ) : daily ? (
+            'Looks for a newer release on GitHub once a day, and when you ask.'
           ) : (
             'Looks for a newer release on GitHub when you ask, and nothing more.'
           )}

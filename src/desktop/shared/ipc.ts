@@ -74,6 +74,7 @@ export const LAUNCHER_ARGS: Parsers<LauncherApi> = {
   // no arguments: what is checked and downloaded is the main process's own (main/update.ts), never a page's
   checkUpdate: none,
   applyUpdate: none,
+  setDailyUpdateCheck: ([value]) => (typeof value === 'boolean' ? [value] : null),
   openReleaseNotes: none,
 };
 

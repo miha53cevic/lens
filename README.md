@@ -32,6 +32,8 @@ questions as you read. lens needs no API key: your agent does the writing.
 curl -fsSL https://raw.githubusercontent.com/miha53cevic/lens/main/install.sh | sh
 ```
 
+The app checks GitHub for a newer release once a day; App → Auto-check for updates turns that off.
+
 ### From source
 
 Needs [Bun](https://bun.com) 1.4+ and git.

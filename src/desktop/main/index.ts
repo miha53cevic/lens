@@ -13,7 +13,7 @@ import { setWindowsUserPath, terminalPath, type SetupEnv } from './setup.ts';
 import { runSmoke } from './smoke.ts';
 import { openStore } from './store.ts';
 import { Themes } from './themes.ts';
-import { Updater } from './update.ts';
+import { CHECK_TICK_MS, Updater } from './update.ts';
 import { UiZoom } from './zoom.ts';
 import { AppWindow } from './window.ts';
 import { changelogSection, SOURCE_URL } from '../shared/release.ts';
@@ -77,6 +77,7 @@ async function start(): Promise<void> {
     pathDirs: await terminalPath(process.env, process.platform),
     setUserPath: process.platform === 'win32' ? setWindowsUserPath : undefined,
   };
+  const store = openStore(join(app.getPath('userData'), 'state.json'));
   const updater = new Updater({
     current: app.getVersion(),
     packed: app.isPackaged,
@@ -90,8 +91,10 @@ async function start(): Promise<void> {
     startScript: (path) => spawn('/bin/sh', [path], { detached: true, stdio: 'ignore' }).unref(),
     quit: () => app.quit(),
     changed: () => window?.updateChanged(),
+    daily: () => store.dailyUpdateCheck(),
+    checkedAt: () => store.updateCheckedAt(),
+    setCheckedAt: (at) => store.setUpdateCheckedAt(at),
   });
-  const store = openStore(join(app.getPath('userData'), 'state.json'));
   const appVersion = app.getVersion();
   // the first run, or the first of a version that kept none: nothing to announce
   if (store.seenVersion() === null) store.setSeenVersion(appVersion);
@@ -108,6 +111,12 @@ async function start(): Promise<void> {
     whatsNew: notes ? { version: appVersion, notes } : null,
   });
   setAppMenu(window);
+  // the daily update check: at start and every few hours while open; the store says whether a day has passed.
+  // Not in the smoke tour, whose pictures mustn't depend on GitHub
+  if (!process.env.LENS_APP_SMOKE) {
+    void updater.checkIfDue();
+    setInterval(() => void updater.checkIfDue(), CHECK_TICK_MS);
+  }
   if (process.env.LENS_APP_SMOKE) void runSmoke(window, themes, process.env.LENS_APP_SMOKE);
 }
 

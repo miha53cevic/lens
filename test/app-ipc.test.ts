@@ -26,6 +26,9 @@ test('each parser takes its own arguments and drops anything else', () => {
   assert.deepEqual(LAUNCHER_ARGS.setCommitCount([40]), [40]);
   assert.equal(LAUNCHER_ARGS.setCommitCount([41]), null, 'only the counts the picker offers');
   assert.equal(LAUNCHER_ARGS.setCommitCount(['40']), null);
+  assert.deepEqual(LAUNCHER_ARGS.setDailyUpdateCheck([false]), [false]);
+  assert.equal(LAUNCHER_ARGS.setDailyUpdateCheck(['false']), null, 'only a boolean');
+  assert.equal(LAUNCHER_ARGS.setDailyUpdateCheck([]), null);
   assert.deepEqual(
     LAUNCHER_ARGS.applyUpdate(['https://example.com/other.zip']),
     [],

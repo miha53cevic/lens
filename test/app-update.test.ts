@@ -107,6 +107,8 @@ function setup(version = '0.10.0', answers: Record<string, () => Response> = {})
     ...answers,
   };
   const did: string[] = [];
+  /** The store's side of the daily check, and the clock */
+  const daily = { on: true, checkedAt: null as number | null, now: 1_700_000_000_000 };
   const states: UpdateState['kind'][] = [];
   const told: UpdateState[] = [];
   const deps: UpdaterDeps = {
@@ -128,9 +130,13 @@ function setup(version = '0.10.0', answers: Record<string, () => Response> = {})
       told.push(updater.state);
     },
     relaunch: false,
+    daily: () => daily.on,
+    checkedAt: () => daily.checkedAt,
+    setCheckedAt: (at) => void (daily.checkedAt = at),
+    now: () => daily.now,
   };
   const updater = new Updater(deps);
-  return { dir, apps, updater, did, states, told, deps };
+  return { dir, apps, updater, did, states, told, deps, daily };
 }
 
 test('a checkout or another platform has nothing to check', async () => {
@@ -158,6 +164,71 @@ test('a check says up to date, or offers the newer release', async () => {
     folder: older.apps,
     notes: null,
   });
+});
+
+const DAY = 24 * 60 * 60_000;
+const LATEST = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
+const asks = (did: string[]) => did.filter((line) => line === 'fetch ' + LATEST).length;
+
+test('the daily check asks at most once a day, and never with Auto-check off', async () => {
+  const { updater, did, daily } = setup('0.11.0');
+  await updater.checkIfDue();
+  assert.equal(asks(did), 1, 'never asked: asks');
+  assert.equal(daily.checkedAt, daily.now);
+  assert.equal(updater.state.kind, 'current');
+
+  daily.now += DAY - 1;
+  await updater.checkIfDue();
+  assert.equal(asks(did), 1, 'within a day: not again');
+  daily.now += 1;
+  await updater.checkIfDue();
+  assert.equal(asks(did), 2, 'a day on: again');
+
+  daily.now -= 2 * DAY;
+  await updater.checkIfDue();
+  assert.equal(asks(did), 3, 'the clock went back past the last ask: asks');
+
+  daily.on = false;
+  daily.now += 5 * DAY;
+  await updater.checkIfDue();
+  assert.equal(asks(did), 3, 'Auto-check off: never');
+
+  const source = setup('0.11.0');
+  await new Updater({ ...source.deps, packed: false }).checkIfDue();
+  assert.equal(asks(source.did), 0, 'a checkout asks nothing');
+});
+
+test("any check counts as the day's, saved before GitHub answers", async () => {
+  let answer: (response: Response) => void = () => {};
+  const answered = new Promise<Response>((resolve) => (answer = resolve));
+  const { deps, did, daily } = setup('0.10.0');
+  const updater = new Updater({
+    ...deps,
+    fetch: async (url) => {
+      did.push('fetch ' + url);
+      return answered;
+    },
+  });
+  const checking = updater.check();
+  assert.equal(daily.checkedAt, daily.now, 'the time is saved before the answer');
+  answer(Response.json(RELEASE));
+  await checking;
+  assert.equal(updater.state.kind, 'available');
+  await updater.checkIfDue();
+  assert.equal(asks(did), 1, "the reader's own check was the day's");
+});
+
+test('a daily check that fails shows nothing; one the reader asked for says why', async () => {
+  const down = { [LATEST]: () => new Response('', { status: 503 }) };
+  const quiet = setup('0.10.0', down);
+  await quiet.updater.checkIfDue();
+  assert.equal(quiet.updater.state.kind, 'idle', 'back as it was');
+  assert.deepEqual(quiet.states, ['checking', 'idle']);
+  assert.equal(quiet.daily.checkedAt, quiet.daily.now, 'and it waits a day');
+
+  const asked = setup('0.10.0', down);
+  await asked.updater.check();
+  assert.equal(asked.updater.state.kind, 'failed');
 });
 
 test("a check that fails says why, and GitHub's 404 isn't an error dialog", async () => {

@@ -99,6 +99,24 @@ test("the store keeps the window's place and the tabs, and reads back only what 
   }
 });
 
+test('the store keeps Auto-check for updates and when the app last asked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lens-app-'));
+  const file = join(dir, 'state.json');
+  try {
+    assert.equal(openStore(file).dailyUpdateCheck(), true, 'on unless turned off');
+    assert.equal(openStore(file).updateCheckedAt(), null);
+    openStore(file).setDailyUpdateCheck(false);
+    openStore(file).setUpdateCheckedAt(1_700_000_000_000);
+    assert.equal(openStore(file).dailyUpdateCheck(), false);
+    assert.equal(openStore(file).updateCheckedAt(), 1_700_000_000_000);
+    writeFileSync(file, JSON.stringify({ recents: [], dailyUpdateCheck: 'no', updateCheckedAt: 'yesterday' }));
+    assert.equal(openStore(file).dailyUpdateCheck(), true, 'a file from before the switch, or a bad value: on');
+    assert.equal(openStore(file).updateCheckedAt(), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the store keeps the version the App page was last opened in', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lens-app-'));
   const file = join(dir, 'state.json');

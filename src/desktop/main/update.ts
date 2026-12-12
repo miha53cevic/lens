@@ -2,8 +2,9 @@
 // signed app and nothing signs lens, so this takes install.sh's steps instead: download the zip,
 // unpack it with ditto, and once the app has quit, a small script swaps the bundle and starts it
 // again. Nothing on that path asks for the quarantine flag, so the new app opens without Gatekeeper's
-// prompt. It checks only when the reader asks, and only the main process picks what is downloaded.
-// No Electron here: index.ts gives it the app's quit and the way to start the script.
+// prompt. It checks once a day by itself (`checkIfDue`, unless the App page's Auto-check for updates is
+// off) and when the reader asks; it downloads only on the reader's click, and only the main process picks
+// what is downloaded. No Electron here: index.ts gives it the app's quit, the store and the way to start the script.
 
 import { execFile } from 'node:child_process';
 import { accessSync, constants, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,10 @@ import { APP_ASSET, cleanNotes, REPOSITORY } from '../shared/release.ts';
 const LATEST_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 /** How often a download's progress reaches the pages, at most */
 const PROGRESS_MS = 250;
+/** Between two daily checks: any check counts, the reader's own and one that failed */
+export const CHECK_EVERY_MS = 24 * 60 * 60_000;
+/** How often a running app looks whether the daily check is due (index.ts's timer) */
+export const CHECK_TICK_MS = 6 * 60 * 60_000;
 
 export interface Release {
   /** x.y.z, without the tag's v */
@@ -132,6 +137,13 @@ export interface UpdaterDeps {
   changed(): void;
   /** Start the app again after the swap (tests don't) */
   relaunch?: boolean;
+  /** The App page's Auto-check for updates is on (store.ts) */
+  daily(): boolean;
+  /** When it last asked GitHub (ms); null: never */
+  checkedAt(): number | null;
+  setCheckedAt(at: number): void;
+  /** ms since the epoch (tests set it) */
+  now?(): number;
 }
 
 export class Updater {
@@ -153,9 +165,29 @@ export class Updater {
     this.deps.changed();
   }
 
-  async check(): Promise<void> {
+  /**
+   * The daily check: asks when Auto-check is on and CHECK_EVERY_MS has passed since the last ask (or the
+   * clock went back past it). Quiet: a failure leaves the state as it was, to be tried again tomorrow.
+   */
+  async checkIfDue(): Promise<void> {
+    if (!this.deps.daily()) return;
+    const last = this.deps.checkedAt();
+    const now = this.now();
+    if (last !== null && now >= last && now - last < CHECK_EVERY_MS) return;
+    await this.check(true);
+  }
+
+  private now(): number {
+    return this.deps.now?.() ?? Date.now();
+  }
+
+  /** Asks GitHub for the latest release. `quiet`: the daily check, whose failure shows nothing. */
+  async check(quiet = false): Promise<void> {
     const { kind } = this.state;
     if (kind === 'source' || kind === 'unsupported' || kind === 'checking' || kind === 'applying') return;
+    const before = this.state;
+    // saved before asking: a failure waits a day too, and a crash loop can't ask GitHub over and over
+    this.deps.setCheckedAt(this.now());
     this.set({ kind: 'checking' });
     try {
       const release = await this.latest();
@@ -170,6 +202,7 @@ export class Updater {
         notes: release.notes,
       });
     } catch (error) {
+      if (quiet) return this.set(before);
       this.set({ kind: 'failed', label: "Couldn't check for updates", detail: (error as Error).message });
     }
   }

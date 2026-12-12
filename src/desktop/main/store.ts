@@ -1,6 +1,6 @@
 // What the app remembers between runs: the folders you opened, the port each repository's viewer
 // gets, where the window was, the tabs that were open with the review each showed, and the version
-// whose notes were last in sight.
+// whose notes were last in sight, and the daily update check: whether it's on and when it last asked.
 // The last two describe a moment that has passed, so nothing here is trusted when it is read back:
 // a window is placed where a display still is (bounds.ts), and a tab is reopened only once
 // `lens info` has found its repository again and its review has been checked like a page's.
@@ -54,6 +54,10 @@ interface Stored {
   session: Session | null;
   /** The app's version when the App page was last opened (or the app first ran); null before either */
   seenVersion: string | null;
+  /** The App page's Auto-check for updates (update.ts `checkIfDue`); a file from before it had none: on */
+  dailyUpdateCheck: boolean;
+  /** When the app last asked GitHub for the latest release (ms since the epoch), answered or not; null: never */
+  updateCheckedAt: number | null;
 }
 
 const MAX_RECENTS = 12;
@@ -115,10 +119,21 @@ function read(file: string): Stored {
       window: readWindow(raw?.window),
       session: readSession(raw?.session),
       seenVersion: typeof raw?.seenVersion === 'string' ? raw.seenVersion : null,
+      dailyUpdateCheck: raw?.dailyUpdateCheck !== false,
+      updateCheckedAt: Number.isFinite(raw?.updateCheckedAt) ? raw.updateCheckedAt : null,
     };
   } catch {
     // no file yet, or not one the app wrote
-    return { recents: [], visits: {}, ports: {}, window: null, session: null, seenVersion: null };
+    return {
+      recents: [],
+      visits: {},
+      ports: {},
+      window: null,
+      session: null,
+      seenVersion: null,
+      dailyUpdateCheck: true,
+      updateCheckedAt: null,
+    };
   }
 }
 
@@ -141,6 +156,10 @@ export interface Store {
   /** The version the App page was last opened in: one that isn't the app's own means it was updated since. */
   seenVersion(): string | null;
   setSeenVersion(version: string): void;
+  dailyUpdateCheck(): boolean;
+  setDailyUpdateCheck(on: boolean): void;
+  updateCheckedAt(): number | null;
+  setUpdateCheckedAt(at: number): void;
 }
 
 const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
@@ -199,6 +218,17 @@ export function openStore(file: string): Store {
     setSeenVersion(version) {
       if (version === stored.seenVersion) return;
       stored = { ...stored, seenVersion: version };
+      save();
+    },
+    dailyUpdateCheck: () => stored.dailyUpdateCheck,
+    setDailyUpdateCheck(on) {
+      if (on === stored.dailyUpdateCheck) return;
+      stored = { ...stored, dailyUpdateCheck: on };
+      save();
+    },
+    updateCheckedAt: () => stored.updateCheckedAt,
+    setUpdateCheckedAt(at) {
+      stored = { ...stored, updateCheckedAt: at };
       save();
     },
   };

@@ -113,6 +113,8 @@ const START: LauncherState = {
   update: { kind: 'idle' },
   whatsNew: null,
   justUpdated: false,
+  dailyUpdateCheck: true,
+  updateCheckedAt: null,
   theme: VESPER,
   zoom: 100,
   platform: 'darwin',
@@ -983,6 +985,27 @@ pageTest("Setup: the app's update, from asking to restarting", 'launcher', SETUP
   await page.push({ ...SETUP, update: { kind: 'source' } });
   assert.match(text('#setup-update'), /git pull updates it\.$/);
   assert.equal($$('#setup-update button').length, 0, 'a checkout updates with git, not here');
+});
+
+pageTest('Setup: Auto-check for updates, and when the app last asked', 'launcher', SETUP, async (page) => {
+  const daily = '#setup-daily-update [data-part="switch"]';
+  assert.equal(text('#setup-daily-update'), 'Auto-check for updatesChecks once a day.');
+  assert.equal($(daily).getAttribute('aria-checked'), 'true');
+  assert.match(text('#setup-update'), /once a day, and when you ask\.Check for updates$/);
+  await click($(daily));
+  assert.deepEqual(page.calls.at(-1), ['setDailyUpdateCheck', false]);
+
+  await page.push({ ...SETUP, dailyUpdateCheck: false });
+  assert.equal($(daily).getAttribute('aria-checked'), 'false');
+  assert.match(text('#setup-update'), /when you ask, and nothing more\.Check for updates$/);
+  await click($(daily));
+  assert.deepEqual(page.calls.at(-1), ['setDailyUpdateCheck', true]);
+
+  await page.push({ ...SETUP, update: { kind: 'current' }, updateCheckedAt: Date.now() - 3 * HOUR });
+  assert.match(text('#setup-update'), /is the latest release\. Checked 3h ago\./);
+
+  await page.push({ ...SETUP, update: { kind: 'source' } });
+  assert.equal($$('#setup-daily-update').length, 0, 'a checkout checks nothing: no switch');
 });
 
 const NOTES =

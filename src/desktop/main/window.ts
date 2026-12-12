@@ -434,6 +434,8 @@ export class AppWindow implements TabHost {
       checking: this.checking,
       setup: setupState(setup),
       update: this.deps.updater.state,
+      dailyUpdateCheck: store.dailyUpdateCheck(),
+      updateCheckedAt: store.updateCheckedAt(),
       whatsNew: this.deps.whatsNew,
       justUpdated: store.seenVersion() !== this.deps.appVersion,
       theme: themes.current,
@@ -657,6 +659,11 @@ export class AppWindow implements TabHost {
       uninstall: (part) => this.setup(tab, 'uninstall', part),
       checkUpdate: () => this.deps.updater.check(),
       applyUpdate: () => this.deps.updater.apply(),
+      setDailyUpdateCheck: (on) => {
+        this.deps.store.setDailyUpdateCheck(on);
+        this.updateChanged();
+        if (on) void this.deps.updater.checkIfDue();
+      },
       openRepo: () => {
         const github = tab.repo?.github;
         const url = github ? repositoryUrl(github) : null;

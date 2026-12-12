@@ -75,7 +75,7 @@ export interface SetupItem {
 }
 
 /**
- * Where the app's own update stands (main/update.ts). It checks only when the reader asks.
+ * Where the app's own update stands (main/update.ts). It checks once a day (unless Auto-check is off) and when the reader asks.
  * source: run from a checkout (git pull updates it) · unsupported: a build with no release to take
  * idle: not checked yet · current: the latest release is this one
  * available: a newer release; `canApply` false when the app's folder can't be written to (install.sh instead),
@@ -141,6 +141,10 @@ export interface LauncherState {
   setup: Record<SetupPart, SetupItem>;
   /** The app's own update: whether a newer release is there, and taking it */
   update: UpdateState;
+  /** The App page's Auto-check for updates: the app asks GitHub once a day */
+  dailyUpdateCheck: boolean;
+  /** When the app last asked GitHub for the latest release (ms since the epoch); null: never */
+  updateCheckedAt: number | null;
   /** This version's release notes (markdown, from the CHANGELOG the app was built with); null when it has none */
   whatsNew: { version: string; notes: string } | null;
   /** The app was updated and the App page hasn't been opened since: a notice leads there */
@@ -202,6 +206,8 @@ export interface LauncherApi {
   checkUpdate(): void;
   /** Take the newer release the check found: download it, quit, swap the app, start it again */
   applyUpdate(): void;
+  /** Auto-check for updates on or off; turned on, a check that is due runs at once */
+  setDailyUpdateCheck(on: boolean): void;
   /** The release notes on GitHub, in the browser: the offered release's, else this version's */
   openReleaseNotes(): void;
 }
