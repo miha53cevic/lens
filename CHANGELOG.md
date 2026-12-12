@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/miha53cevic/lens/compare/v0.16.0...v0.17.0) (2026-12-12)
+
+
+### Features
+
+* the app checks for updates once a day, with a switch on the App page ([3879c17](https://github.com/miha53cevic/lens/commit/3879c170ab79d07897baafca9468d7fecf313d88))
+
 ## [0.16.0](https://github.com/miha53cevic/lens/compare/v0.15.0...v0.16.0) (2026-12-02)
 
 
