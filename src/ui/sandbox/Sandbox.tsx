@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowLeftRight,
   Folder,
@@ -38,6 +39,7 @@ import { Switch } from '../Switch.tsx';
 import { StatusBar } from '../StatusBar.tsx';
 import { Swatch } from '../Swatch.tsx';
 import { Tab, TAB_BUTTON } from '../Tab.tsx';
+import { startTabDrag } from '../tabSort.ts';
 import { Tag } from '../Tag.tsx';
 import { TextArea } from '../TextArea.tsx';
 import { ThemeMenu } from '../ThemeMenu.tsx';
@@ -79,6 +81,7 @@ export function Sandbox() {
   const [chips, setChips] = useState({ logging: true, imports: false, word: true });
   const [range, setRange] = useState('staged');
   const [tab, setTab] = useState(0);
+  const [stripTabs, setStripTabs] = useState(['lens', 'sprig', 'floorplan']);
   const [row, setRow] = useState(1);
   const [filter, setFilter] = useState(true);
   const [branch, setBranch] = useState('main');
@@ -267,6 +270,34 @@ export function Sandbox() {
             <Folder size={13} />
             lens
           </Tab>
+        </div>
+        {/* the app's strip: drag a tab to move it (ui/tabSort) */}
+        <div className='flex gap-1' role='tablist'>
+          {stripTabs.map((name) => (
+            <Tab
+              key={name}
+              data-tab={name}
+              active={name === stripTabs[0]}
+              floatButtons
+              onPointerDown={(event) =>
+                startTabDrag(event.nativeEvent, event.currentTarget, {
+                  onMove: (moved, to) =>
+                    flushSync(() =>
+                      setStripTabs((names) => {
+                        const rest = names.filter((each) => each !== moved);
+                        rest.splice(to, 0, moved);
+                        return rest;
+                      }),
+                    ),
+                })
+              }
+              onClose={() => {}}
+              closeLabel={'Close ' + name}
+            >
+              <Folder size={13} />
+              {name}
+            </Tab>
+          ))}
         </div>
       </Section>
 

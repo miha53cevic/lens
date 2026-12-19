@@ -18,6 +18,10 @@ test('each parser takes its own arguments and drops anything else', () => {
   assert.deepEqual(STRIP_ARGS.chrome(['#101010', '#FFFFFF']), ['#101010', '#FFFFFF']);
   assert.equal(STRIP_ARGS.chrome(['red', '#ffffff']), null, 'a color is six hex digits');
   assert.equal(STRIP_ARGS.chrome(['#101010; x', '#ffffff']), null);
+  assert.deepEqual(STRIP_ARGS.move([2, 0]), [2, 0]);
+  assert.equal(STRIP_ARGS.move([2, -1]), null);
+  assert.equal(STRIP_ARGS.move([2, 1.5]), null);
+  assert.equal(STRIP_ARGS.move([2]), null);
 
   assert.deepEqual(LAUNCHER_ARGS.openRecent(['/repo']), ['/repo']);
   assert.equal(LAUNCHER_ARGS.openRecent([{ root: '/repo' }]), null);

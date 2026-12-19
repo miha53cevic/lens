@@ -41,6 +41,7 @@ export const STRIP_ARGS: Parsers<StripApi> = {
   select: id,
   close: id,
   add: none,
+  move: ([tab, to]) => (isId(tab) && isId(to) && to >= 0 ? [tab, to] : null),
   change: id,
   themeMenu: ([right, bottom]) => (isNumber(right) && isNumber(bottom) ? [right, bottom] : null),
   setup: none,

@@ -38,6 +38,16 @@ export class TabList {
     return true;
   }
 
+  /** Moves a tab to this index (clamped into the list); which tab is in front doesn't change. */
+  move(id: number, to: number): boolean {
+    const from = this.tabs.findIndex((tab) => tab.id === id);
+    const at = Math.min(Math.max(to, 0), this.tabs.length - 1);
+    if (from === -1 || from === at) return false;
+    const [tab] = this.tabs.splice(from, 1);
+    this.tabs.splice(at, 0, tab!);
+    return true;
+  }
+
   /** Takes a tab out. When it was in front, its right neighbor comes forward, else its left one. */
   remove(id: number): Tab | null {
     const at = this.tabs.findIndex((tab) => tab.id === id);

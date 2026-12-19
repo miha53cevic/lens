@@ -392,6 +392,27 @@ test('the tab list: a new tab goes after the one in front, and closing brings a 
   assert.equal(tabs.active, null);
 });
 
+test('the tab list: a tab dragged to another place moves there, and the one in front stays', () => {
+  const host = fakeHost();
+  const store = openStore(join(tmpdir(), 'lens-never-written.json'));
+  const tabs = new TabList();
+  const [a, b, c] = [1, 2, 3].map(() => new Tab(tabs.newId(), 'start', cli, store, host));
+  for (const tab of [a, b, c]) tabs.add(tab);
+  const order = () => tabs.all.map((tab) => tab.id);
+  assert.deepEqual(order(), [a.id, b.id, c.id]);
+
+  assert.equal(tabs.move(a.id, 2), true);
+  assert.deepEqual(order(), [b.id, c.id, a.id]);
+  assert.equal(tabs.active, c, "which tab is in front is not the move's to change");
+  assert.equal(tabs.move(a.id, 0), true);
+  assert.deepEqual(order(), [a.id, b.id, c.id]);
+  assert.equal(tabs.move(b.id, 99), true, 'past the end: the last place');
+  assert.deepEqual(order(), [a.id, c.id, b.id]);
+  assert.equal(tabs.move(b.id, 2), false, 'already there');
+  assert.equal(tabs.move(42, 0), false, 'no such tab');
+  assert.deepEqual(order(), [a.id, c.id, b.id]);
+});
+
 test.skipIf(process.platform === 'win32')(
   "a tab's open PRs: asked once at a time, and a refresh that fails keeps the list it had",
   async () => {

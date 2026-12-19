@@ -574,6 +574,13 @@ export class AppWindow implements TabHost {
       select: (id) => this.selectTab(id),
       close: (id) => void this.closeTab(id),
       add: () => void this.addTab('start'),
+      move: (id, to) => {
+        // what is in front stays: no layout or focus to redo, only the strip and the saved order
+        if (this.tabs.move(id, to)) {
+          this.sendStrip();
+          this.saveSession();
+        }
+      },
       change: (id) => {
         this.selectTab(id);
         this.tabs.get(id)?.change();

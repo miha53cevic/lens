@@ -1,10 +1,12 @@
 import clsx from 'clsx';
+import { flushSync } from 'react-dom';
 import { ArrowLeftRight, Folder, Plug, Plus, Shapes } from 'lucide-react';
 import type { StripState, StripTab } from '../shared/api.ts';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Kbd } from '../../ui/Kbd.tsx';
 import { Tab, TAB_BUTTON } from '../../ui/Tab.tsx';
 import { narrowOut, widenIn } from '../../ui/motion.ts';
+import { startTabDrag } from '../../ui/tabSort.ts';
 import { THEME_TRIGGER, ThemeTrigger } from '../../ui/ThemeMenu.tsx';
 import { useStrip } from './store.ts';
 
@@ -44,6 +46,25 @@ function hintOf(index: number, count: number): string | null {
 }
 
 /**
+ * A tab dropped at a new index: the strip draws the new order at once (the drag's styles come off right
+ * after), then the main process, whose next state has the same order, keeps it.
+ */
+function moveTab(id: string, to: number) {
+  const tabId = Number(id);
+  flushSync(() =>
+    useStrip.setState(({ strip }) => {
+      if (!strip) return {};
+      const tab = strip.tabs.find((each) => each.id === tabId);
+      if (!tab) return {};
+      const tabs = strip.tabs.filter((each) => each !== tab);
+      tabs.splice(to, 0, tab);
+      return { strip: { ...strip, tabs } };
+    }),
+  );
+  window.lensApp.strip.move(tabId, to);
+}
+
+/**
  * The tab in front stays in sight when there are more tabs than the strip has room for. On the
  * tab's button, since the tab's own ref widens it in when it opens.
  */
@@ -61,6 +82,7 @@ function RepoTab({ tab, active, hint }: { tab: StripTab; active: boolean; hint: 
       active={active}
       floatButtons
       onSelect={() => strip.select(tab.id)}
+      onPointerDown={(event) => startTabDrag(event.nativeEvent, event.currentTarget, { onMove: moveTab })}
       // it narrows out, and stays narrowed until the main process's answer takes it out
       onClose={() => narrowOut(document.querySelector(`[data-tab="${tab.id}"]`), () => strip.close(tab.id), true)}
       closeLabel={'Close ' + tab.title}

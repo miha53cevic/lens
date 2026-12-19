@@ -1135,9 +1135,13 @@ pageTest(
     assert.equal(count('#g-tag button[data-part="tag"]'), 2, 'a tag that does something is a button');
     assert.equal(count('#g-tag [data-toned]'), 1);
     assert.equal(count('#g-tag [data-part="tag"][aria-pressed="true"]'), 1);
-    assert.equal(count('#g-tab [role="tablist"] [data-part="tab"]'), 3);
-    assert.equal(count('#g-tab [data-part="tab"][data-active] [role="tab"][aria-selected="true"]'), 1);
-    assert.equal(count('#g-tab [data-part="tab"] [data-part="tab-close"]'), 3);
+    assert.equal(
+      count('#g-tab [role="tablist"] [data-part="tab"]'),
+      6,
+      "the editor's row, and the app strip's whose tabs move",
+    );
+    assert.equal(count('#g-tab [data-part="tab"][data-active] [role="tab"][aria-selected="true"]'), 2);
+    assert.equal(count('#g-tab [data-part="tab"] [data-part="tab-close"]'), 6);
     assert.equal(count('#g-list-row [data-part="list-row"]'), 3);
     assert.equal(count('#g-list-row [data-part="list-row"][data-selected]'), 1);
     assert.equal(count('#g-select [data-part="select"] select'), 2);
@@ -1378,6 +1382,71 @@ pageTest('the strip: ⌘ held alone numbers the tabs, the ninth key the last one
   await page.push({ ...STRIP, tabs, hints: false });
   assert.deepEqual(hints(), Array(11).fill(''));
 });
+
+/** Lays the strip's tabs out side by side, 100px wide with a 4px gap, in a 1000px row. */
+function layOutTabs() {
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    const index = this.dataset.part === 'tab' ? $$('[data-part="tab"]').indexOf(this) : -1;
+    const [left, width] = index === -1 ? [0, 1000] : [index * 104, 100];
+    return { left, right: left + width, width, top: 0, bottom: 30, height: 30, x: left, y: 0 } as DOMRect;
+  };
+}
+
+function pointer(type: string, clientX: number, target: EventTarget = window) {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX }));
+}
+
+pageTest('the strip: a tab dragged along it moves there, and the drop is no click', 'strip', STRIP, async (page) => {
+  layOutTabs();
+  const order = () => $$('[data-tab]').map((tab) => tab.dataset.tab);
+  pointer('pointerdown', 50, $$('[data-tab]')[0]);
+  pointer('pointermove', 160);
+  assert.ok($$('[data-tab]')[0].hasAttribute('data-dragging'));
+  assert.match($$('[data-tab]')[1].style.transform, /-104px/, 'the tab it passed made room');
+  pointer('pointermove', 400);
+  pointer('pointerup', 400);
+  fireEvent.click($$('[data-tab]')[2].querySelector('[data-part="tab-main"]')!);
+  await settle();
+  assert.deepEqual(order(), ['2', '3', '1'], 'drawn in its new place at once, held against the end');
+  assert.deepEqual(page.calls, [['move', 1, 2]], 'the click that ended it picked nothing');
+
+  // the main process's answer has the same order: nothing moves again
+  await page.push({ ...STRIP, tabs: [STRIP.tabs[1], STRIP.tabs[2], STRIP.tabs[0]] });
+  assert.deepEqual(order(), ['2', '3', '1']);
+});
+
+pageTest(
+  'the strip: a press that barely moves is a click, and Esc puts a dragged tab back',
+  'strip',
+  STRIP,
+  async (page) => {
+    layOutTabs();
+    const main = $$('[data-tab]')[1].querySelector('[data-part="tab-main"]')!;
+    pointer('pointerdown', 150, main);
+    pointer('pointermove', 152);
+    pointer('pointerup', 152);
+    await click(main);
+    assert.deepEqual(page.calls, [['select', 2]]);
+
+    pointer('pointerdown', 150, main);
+    pointer('pointermove', 10);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    pointer('pointerup', 10);
+    await settle();
+    assert.deepEqual(page.calls, [['select', 2]], 'no move');
+    assert.deepEqual(
+      $$('[data-tab]').map((tab) => tab.dataset.tab),
+      ['1', '2', '3'],
+    );
+    assert.equal($$('[data-tab]')[0].style.transform, '', 'the tabs it passed are back');
+
+    // a press on a tab's own button is that button's
+    pointer('pointerdown', 250, $('[aria-label="Close New tab"]'));
+    pointer('pointermove', 10);
+    pointer('pointerup', 10);
+    assert.ok(!$$('[data-tab]')[2].hasAttribute('data-dragging'));
+  },
+);
 
 // ---- the strip's theme menu ----
 

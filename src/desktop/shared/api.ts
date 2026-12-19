@@ -161,6 +161,8 @@ export interface StripApi {
   select(id: number): void;
   close(id: number): void;
   add(): void;
+  /** A tab dragged to this index along the strip */
+  move(id: number, to: number): void;
   /** ▾ on a review's tab */
   change(id: number): void;
   /** The code themes, as a menu under the button whose right and bottom edges are these; again closes it */
