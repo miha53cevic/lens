@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.1](https://github.com/miha53cevic/lens/compare/v0.17.0...v0.17.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* a dragged tab passes a narrower one at the strip's end: its leading edge, not its middle, crossing the other's middle moves it ([843ffc2](https://github.com/miha53cevic/lens/commit/843ffc285c03cd84e2a6faa2b8fc9e7090ffc8d7))
+* drag a tab along the app's strip to move it; the order is kept and ⌘1–⌘9 follow it ([567dd71](https://github.com/miha53cevic/lens/commit/567dd71a840fdf56c7bca2771904e2723e02d72c))
+
 ## [0.17.0](https://github.com/miha53cevic/lens/compare/v0.16.0...v0.17.0) (2026-12-12)
 
 
